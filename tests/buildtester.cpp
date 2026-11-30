@@ -64,6 +64,8 @@
 //#include "stride/stridegen/astfunctions.hpp"
 #include "stride/stridegen/coderesolver.hpp"
 #include "stride/stridegen/codevalidator.hpp"
+#include "stride/stridegen/cppcodegen/domainconnectionbuilder.hpp"
+#include "stride/stridegen/plugins/pluginloader.hpp"
 #include "stride/stridegen/systemconfiguration.hpp"
 #include "stride/parser/ast.h"
 #include "stride/utils/astquery.h"
@@ -127,34 +129,34 @@ bool BuildTester::test(std::string filename, std::string expectedResultFile,
     }
     std::shared_ptr<StrideSystem> system = resolver.getSystem();
 
-    std::vector<Builder *> m_builders;
+    DomainConnectionBuilder::generateDomainConnections(*system, tree);
 
-    system->generateDomainConnections(tree);
-
-    m_builders = system->createBuilders(filename, tree);
-    if (m_builders.size() == 0) {
+    auto m_builders = PluginLoader::loadBuilders(*system, filename, tree);
+    if (m_builders.empty()) {
       std::cerr << "Can't create builder" << std::endl;
       return false;
     }
     buildOK = true;
 
     std::vector<std::map<std::string, std::string>> domainMaps;
-    for (auto &builder : m_builders) {
+    for (auto &loaded : m_builders) {
+      auto *builder = loaded.builder.get();
       builder->m_system = system;
       domainMaps.push_back(builder->generateCode(tree));
     }
 
     size_t counter = 0;
-    for (auto &builder : m_builders) {
-      buildOK &= builder->build(domainMaps[counter++]);
+    for (auto &loaded : m_builders) {
+      buildOK &= loaded.builder->build(domainMaps[counter++]);
     }
 
-    //    for (auto &builder : m_builders) {
-    //      buildOK &= builder->deploy();
+    //    for (auto &loaded : m_builders) {
+    //      buildOK &= loaded.builder->deploy();
     //    }
 
     if (buildOK) {
-      for (auto builder : m_builders) {
+      for (auto &loaded : m_builders) {
+        auto *builder = loaded.builder.get();
         builder->clearBuffers();
         buildOK &= builder->run();
         if (expectedResultFile.size() > 0) {
@@ -211,9 +213,6 @@ bool BuildTester::test(std::string filename, std::string expectedResultFile,
                     << std::endl;
         }
       }
-    }
-    for (auto builder : m_builders) {
-      delete builder;
     }
   }
   if (!buildOK) {

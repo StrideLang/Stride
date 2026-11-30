@@ -32,6 +32,17 @@
 
 using namespace strd;
 
+static std::vector<StreamNode *> getStreamsAtLine(const ASTNode &tree,
+                                                  int line) {
+  std::vector<StreamNode *> result;
+  for (const auto &child : tree->getChildren()) {
+    if (child->getNodeType() == AST::Stream && child->getLine() == line) {
+      result.push_back(static_cast<StreamNode *>(child.get()));
+    }
+  }
+  return result;
+}
+
 extern AST *parse(const char *fileName);
 
 class ParserTest : public QObject {
@@ -254,13 +265,13 @@ void ParserTest::testBlockIOResolution() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   auto node = stream->getRight()->getChildren()[0];
   QVERIFY(node->getNodeType() == AST::Function);
-  auto outputBlock = std::static_pointer_cast<BlockNode>(
+  auto outputBlock = std::static_pointer_cast<EntityNode>(
       node->getCompilerProperty("outputBlock"));
-  auto inputBlock = std::static_pointer_cast<BlockNode>(
+  auto inputBlock = std::static_pointer_cast<EntityNode>(
       node->getCompilerProperty("inputBlock"));
 
-  QVERIFY(outputBlock->getNodeType() == AST::Block);
-  QVERIFY(inputBlock->getNodeType() == AST::Block);
+  QVERIFY(outputBlock->getNodeType() == AST::Entity);
+  QVERIFY(inputBlock->getNodeType() == AST::Entity);
 
   QVERIFY(outputBlock->getName() == "OuterOutput");
   QVERIFY(inputBlock->getName() == "OuterInput");
@@ -274,21 +285,21 @@ void ParserTest::testBlockIOResolution() {
   QVERIFY(node->getNodeType() == AST::Function);
   auto outputFunc = std::static_pointer_cast<FunctionNode>(
       node->getCompilerProperty("outputBlock"));
-  inputBlock = std::static_pointer_cast<BlockNode>(
+  inputBlock = std::static_pointer_cast<EntityNode>(
       node->getCompilerProperty("inputBlock"));
   QVERIFY(outputFunc->getNodeType() == AST::Function);
-  QVERIFY(inputBlock->getNodeType() == AST::Block);
+  QVERIFY(inputBlock->getNodeType() == AST::Entity);
   QVERIFY(outputFunc->getName() == "TestModule");
   QVERIFY(inputBlock->getName() == "OuterInput");
 
   node = static_cast<StreamNode *>(stream->getRight()->getChildren()[1].get())
              ->getLeft();
 
-  outputBlock = std::static_pointer_cast<BlockNode>(
+  outputBlock = std::static_pointer_cast<EntityNode>(
       node->getCompilerProperty("outputBlock"));
   auto inputFunc = std::static_pointer_cast<FunctionNode>(
       node->getCompilerProperty("inputBlock"));
-  QVERIFY(outputBlock->getNodeType() == AST::Block);
+  QVERIFY(outputBlock->getNodeType() == AST::Entity);
   QVERIFY(inputFunc->getNodeType() == AST::Function);
 
   QVERIFY(outputBlock->getName() == "OuterOutput");
@@ -753,12 +764,12 @@ void ParserTest::testModuleDomains() {
           std::string("Input"), {{block, blockList->getChildren()}}, nullptr)
           .get();
   QVERIFY(internalBlock->getNodeType() == AST::Declaration);
-  auto domainValue = std::static_pointer_cast<PortPropertyNode>(
+  auto domainValue = std::static_pointer_cast<MemberAccessNode>(
       internalBlock->getPropertyValue("domain"));
   QVERIFY(domainValue);
-  QVERIFY(domainValue->getNodeType() == AST::PortProperty);
-  QVERIFY(domainValue->getName() == "OutputPort");
-  QVERIFY(domainValue->getPortName() == "domain");
+  QVERIFY(domainValue->getNodeType() == AST::MemberAccess);
+  QVERIFY(domainValue->getEntity() == "OutputPort");
+  QVERIFY(domainValue->getPropertyName() == "domain");
 
   auto reads = internalBlock->getCompilerProperty("reads")->getChildren();
   auto writes = internalBlock->getCompilerProperty("writes")->getChildren();
@@ -766,22 +777,22 @@ void ParserTest::testModuleDomains() {
   QVERIFY(reads.size() == 1);
   QVERIFY(writes.size() == 0);
 
-  auto readDomain = std::static_pointer_cast<PortPropertyNode>(reads.at(0));
-  QVERIFY(readDomain->getNodeType() == AST::PortProperty);
-  QVERIFY(readDomain->getPortName() == "domain");
-  QVERIFY(readDomain->getName() == "OutputPort");
+  auto readDomain = std::static_pointer_cast<MemberAccessNode>(reads.at(0));
+  QVERIFY(readDomain->getNodeType() == AST::MemberAccess);
+  QVERIFY(readDomain->getPropertyName() == "domain");
+  QVERIFY(readDomain->getEntity() == "OutputPort");
 
   internalBlock =
       ASTQuery::findDeclarationByName(
           std::string("Output"), {{block, blockList->getChildren()}}, nullptr)
           .get();
   QVERIFY(internalBlock->getNodeType() == AST::Declaration);
-  domainValue = std::static_pointer_cast<PortPropertyNode>(
+  domainValue = std::static_pointer_cast<MemberAccessNode>(
       internalBlock->getPropertyValue("domain"));
   QVERIFY(domainValue);
-  QVERIFY(domainValue->getNodeType() == AST::PortProperty);
-  QVERIFY(domainValue->getName() == "OutputPort");
-  QVERIFY(domainValue->getPortName() == "domain");
+  QVERIFY(domainValue->getNodeType() == AST::MemberAccess);
+  QVERIFY(domainValue->getEntity() == "OutputPort");
+  QVERIFY(domainValue->getPropertyName() == "domain");
 
   reads = internalBlock->getCompilerProperty("reads")->getChildren();
   writes = internalBlock->getCompilerProperty("writes")->getChildren();
@@ -789,10 +800,10 @@ void ParserTest::testModuleDomains() {
   QVERIFY(reads.size() == 0);
   QVERIFY(writes.size() == 1);
 
-  auto writeDomain = std::static_pointer_cast<PortPropertyNode>(writes.at(0));
-  QVERIFY(writeDomain->getNodeType() == AST::PortProperty);
-  QVERIFY(writeDomain->getPortName() == "domain");
-  QVERIFY(writeDomain->getName() == "OutputPort");
+  auto writeDomain = std::static_pointer_cast<MemberAccessNode>(writes.at(0));
+  QVERIFY(writeDomain->getNodeType() == AST::MemberAccess);
+  QVERIFY(writeDomain->getPropertyName() == "domain");
+  QVERIFY(writeDomain->getEntity() == "OutputPort");
 
   //    ListNode *streamList = static_cast<ListNode
   //    *>(block->getPropertyValue("streams").get()); ValueNode *constant =
@@ -800,9 +811,9 @@ void ParserTest::testModuleDomains() {
   //    *>(streamList->getChildren()[0]->getChildren()[0].get());
   //    QVERIFY(constant->getNodeType() == AST::Int);
   //    QVERIFY(constant->getDomain());
-  //    PortPropertyNode *domain = static_cast<PortPropertyNode
+  //    MemberAccessNode *domain = static_cast<MemberAccessNode
   //    *>(constant->getDomain().get()); QVERIFY(domain->getNodeType() ==
-  //    AST::PortProperty); QVERIFY(domain->getPortName() == "domain");
+  //    AST::MemberAccess); QVERIFY(domain->getPortName() == "domain");
   //    QVERIFY(domain->getName() == "OutputPort");
 }
 
@@ -860,7 +871,7 @@ void ParserTest::testLibraryObjectInsertion() {
   std::shared_ptr<DeclarationNode> decl =
       ASTQuery::findDeclarationByName(std::string("AudioIn"), {}, tree);
   QVERIFY(decl);
-  QVERIFY(decl->getObjectType() == "_hwInput");
+  QVERIFY(decl->getEntityType() == "_hwInput");
 
   //    QList<LangError> errors;
   decl = ASTQuery::findTypeDeclarationByName("signal", {}, tree);
@@ -940,15 +951,15 @@ void ParserTest::testDomains() {
   std::shared_ptr<DeclarationNode> block =
       ASTQuery::findDeclarationByName(std::string("Modulator"), {}, tree);
   QVERIFY(block->getNodeType() == AST::Declaration);
-  BlockNode *domain = static_cast<BlockNode *>(block->getDomain().get());
-  QVERIFY(domain->getNodeType() == AST::Block);
+  EntityNode *domain = static_cast<EntityNode *>(block->getDomain().get());
+  QVERIFY(domain->getNodeType() == AST::Entity);
   QVERIFY(domain->getName() == "AudioDomain");
 
   // AudioIn[1] >> TestMod2(value: 0.1) >> Signal;
 
   block = ASTQuery::findDeclarationByName(std::string("Signal"), {}, tree);
   QVERIFY(block->getNodeType() == AST::Declaration);
-  auto domainBlock = static_cast<BlockNode *>(block->getDomain().get());
+  auto domainBlock = static_cast<EntityNode *>(block->getDomain().get());
   //  QVERIFY(domainBlock->getNodeType() == AST::None);
   QVERIFY(domainBlock->getName() == "AudioDomain");
 
@@ -957,20 +968,20 @@ void ParserTest::testDomains() {
   // Check slicing of domains when domain changes
   stream = static_cast<StreamNode *>(tree->getChildren()[10].get());
   QVERIFY(stream->getNodeType() == AST::Stream);
-  auto bundle = static_cast<BundleNode *>(stream->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  auto bundle = static_cast<ArrayNode *>(stream->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "AudioIn");
-  auto blocknode = static_cast<BlockNode *>(stream->getRight().get());
-  //    QVERIFY(blocknode->getNodeType() == AST::Block);
+  auto blocknode = static_cast<EntityNode *>(stream->getRight().get());
+  //    QVERIFY(blocknode->getNodeType() == AST::Entity);
   //    QVERIFY(blocknode->getName() == "ValueInOSCDomain");
 
   //    stream = static_cast<StreamNode *>(tree->getChildren()[11].get());
   //    QVERIFY(stream->getNodeType() == AST::Stream);
-  //    blocknode = static_cast<BlockNode *>(stream->getLeft().get());
-  //    QVERIFY(blocknode->getNodeType() == AST::Block);
+  //    blocknode = static_cast<EntityNode *>(stream->getLeft().get());
+  //    QVERIFY(blocknode->getNodeType() == AST::Entity);
   //    QVERIFY(blocknode->getName() == "ValueInOSCDomain");
-  //    bundle = static_cast<BundleNode *>(stream->getRight().get());
-  //    QVERIFY(bundle->getNodeType() == AST::Bundle);
+  //    bundle = static_cast<ArrayNode *>(stream->getRight().get());
+  //    QVERIFY(bundle->getNodeType() == AST::Array);
   //    QVERIFY(bundle->getName() == "AudioOut");
 }
 
@@ -993,7 +1004,7 @@ void ParserTest::testModules() {
     AST *member = blockList->getChildren().at(i).get();
     if (member->getNodeType() == AST::Declaration) {
       DeclarationNode *block = static_cast<DeclarationNode *>(member);
-      if (block->getObjectType() == "constant") {
+      if (block->getEntityType() == "constant") {
       }
     }
   }
@@ -1018,14 +1029,14 @@ void ParserTest::testModules() {
   for (const auto &blockNode : blockList->getChildren()) {
     DeclarationNode *block = static_cast<DeclarationNode *>(blockNode.get());
     QVERIFY(block->getDomain());
-    QVERIFY(block->getDomain()->getNodeType() == AST::PortProperty);
-    auto domain = static_cast<PortPropertyNode *>(block->getDomain().get());
+    QVERIFY(block->getDomain()->getNodeType() == AST::MemberAccess);
+    auto domain = static_cast<MemberAccessNode *>(block->getDomain().get());
     if (block->getName() == "Input") {
-      QVERIFY(domain->getPortName() == "domain");
-      QVERIFY(domain->getName() == "OutputPort");
+      QVERIFY(domain->getPropertyName() == "domain");
+      QVERIFY(domain->getEntity() == "OutputPort");
     } else {
-      QVERIFY(domain->getPortName() == "domain");
-      QVERIFY(domain->getName() == "OutputPort");
+      QVERIFY(domain->getPropertyName() == "domain");
+      QVERIFY(domain->getEntity() == "OutputPort");
     }
   }
 }
@@ -1246,7 +1257,7 @@ void ParserTest::testConstantResolution() {
   DeclarationNode *module =
       static_cast<DeclarationNode *>(tree->getChildren().at(24).get());
   QVERIFY(module->getNodeType() == AST::Declaration);
-  QVERIFY(module->getObjectType() == "module");
+  QVERIFY(module->getEntityType() == "module");
   ListNode *ports =
       static_cast<ListNode *>(module->getPropertyValue("ports").get());
   QVERIFY(ports->getNodeType() == AST::List);
@@ -1277,14 +1288,14 @@ void ParserTest::testStreamRates() {
   stream = static_cast<StreamNode *>(stream->getRight().get());
   QVERIFY(stream->getNodeType() == AST::Stream);
 
-  std::shared_ptr<BlockNode> name =
-      std::static_pointer_cast<BlockNode>(stream->getLeft());
-  QVERIFY(name->getNodeType() == AST::Block);
+  std::shared_ptr<EntityNode> name =
+      std::static_pointer_cast<EntityNode>(stream->getLeft());
+  QVERIFY(name->getNodeType() == AST::Entity);
   QVERIFY(CodeAnalysis::getNodeRate(name, {}, tree) == 44100);
 
-  std::shared_ptr<BundleNode> bundle =
-      std::static_pointer_cast<BundleNode>(stream->getRight());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  std::shared_ptr<ArrayNode> bundle =
+      std::static_pointer_cast<ArrayNode>(stream->getRight());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(CodeAnalysis::getNodeRate(bundle, {}, tree) == 44100);
 
   // Rate1 >> Rate2 >> Output1;
@@ -1296,9 +1307,9 @@ void ParserTest::testStreamRates() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   QVERIFY(CodeAnalysis::getNodeRate(stream->getLeft(), {}, tree) == 11025);
 
-  std::shared_ptr<BlockNode> nameNode =
-      std::static_pointer_cast<BlockNode>(stream->getRight());
-  QVERIFY(nameNode->getNodeType() == AST::Block);
+  std::shared_ptr<EntityNode> nameNode =
+      std::static_pointer_cast<EntityNode>(stream->getRight());
+  QVERIFY(nameNode->getNodeType() == AST::Entity);
   QVERIFY(CodeAnalysis::getNodeRate(nameNode, {}, tree) == 11025);
 
   // Signal1 >> Rate1 >> Signal2 >> Rate2 >> GetAudioRate >> Output2;
@@ -1322,8 +1333,8 @@ void ParserTest::testStreamRates() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   QVERIFY(CodeAnalysis::getNodeRate(stream->getLeft(), {}, tree) == 11025);
 
-  name = std::static_pointer_cast<BlockNode>(stream->getRight());
-  QVERIFY(name->getNodeType() == AST::Block);
+  name = std::static_pointer_cast<EntityNode>(stream->getRight());
+  QVERIFY(name->getNodeType() == AST::Entity);
   QVERIFY(CodeAnalysis::getNodeRate(name, {}, tree) == 11025);
 
   //    Oscillator() >> Rate1 >> LowPass() >> Output3;
@@ -1363,7 +1374,7 @@ void ParserTest::testStreamExpansion() {
   StreamNode *stream = static_cast<StreamNode *>(nodes.at(1).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
 
-  QVERIFY(stream->getLeft()->getNodeType() == AST::Block);
+  QVERIFY(stream->getLeft()->getNodeType() == AST::Entity);
 
   StreamNode *right = static_cast<StreamNode *>(stream->getRight().get());
   QVERIFY(right->getNodeType() == AST::Stream);
@@ -1378,7 +1389,7 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(func->getNodeType() == AST::Function);
   QVERIFY(func->getName() == "Level");
 
-  QVERIFY(right->getRight()->getNodeType() == AST::Block);
+  QVERIFY(right->getRight()->getNodeType() == AST::Entity);
 
   // signal In[2] {
   //    default: [3,4.5]
@@ -1393,8 +1404,8 @@ void ParserTest::testStreamExpansion() {
   stream = static_cast<StreamNode *>(nodes.at(4).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
 
-  QVERIFY(stream->getLeft()->getNodeType() == AST::Block);
-  QVERIFY(stream->getRight()->getNodeType() == AST::Block);
+  QVERIFY(stream->getLeft()->getNodeType() == AST::Entity);
+  QVERIFY(stream->getRight()->getNodeType() == AST::Entity);
 
   //# Signals should be delcared as blocks of size 2
   // InSignal2 >> [Level(gain: 1.0), Level(gain: 1.0)] >> OutSignal2;
@@ -1405,8 +1416,8 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(decl->getNodeType() == AST::Declaration);
   decl = ASTQuery::findDeclarationByName(std::string("OutSignal2"), {}, tree);
 
-  QVERIFY(decl->getNodeType() == AST::BundleDeclaration);
-  auto bundle = decl->getBundle().get();
+  QVERIFY(decl->getNodeType() == AST::ArrayDeclaration);
+  auto bundle = decl->getArrayIndex().get();
   auto index = bundle->index().get();
 
   QVERIFY(index->getNodeType() == AST::List);
@@ -1415,31 +1426,31 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(value->getNodeType() == AST::Int);
   QVERIFY(value->getIntValue() == 2);
 
-  std::vector<StreamNode *> streams = CodeValidator::getStreamsAtLine(tree, 18);
+  std::vector<StreamNode *> streams = getStreamsAtLine(tree, 18);
   stream = streams.at(0);
 
-  BlockNode *name = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(name->getNodeType() == AST::Block);
+  EntityNode *name = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(name->getNodeType() == AST::Entity);
   QVERIFY(name->getName() == "InSignal2");
 
   right = static_cast<StreamNode *>(stream->getRight().get());
   QVERIFY(right->getNodeType() == AST::Stream);
-  QVERIFY(right->getRight()->getNodeType() == AST::Block);
+  QVERIFY(right->getRight()->getNodeType() == AST::Entity);
 
   //# Level() should be duplicated and OutSignal3 declared as a bundle size 2
   //    In >> Level(gain: 1.0) >> OutSignal3;
-  streams = CodeValidator::getStreamsAtLine(tree, 21);
+  streams = getStreamsAtLine(tree, 21);
   QVERIFY(streams.size() == 1);
   stream = streams.at(0);
 
-  auto block = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  auto block = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QCOMPARE_EQ(block->getName(), "In");
 
   decl = ASTQuery::findDeclarationByName(std::string("OutSignal3"), {}, tree);
-  QVERIFY(decl->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(decl->getNodeType() == AST::ArrayDeclaration);
   ListNode *bundleIndex =
-      static_cast<ListNode *>(decl->getBundle()->index().get());
+      static_cast<ListNode *>(decl->getArrayIndex()->index().get());
   QVERIFY(bundleIndex->size() == 1);
   ValueNode *declSize =
       static_cast<ValueNode *>(bundleIndex->getChildren()[0].get());
@@ -1456,13 +1467,13 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(newfunc->getNodeType() == AST::Function);
   QVERIFY(newfunc->getName() == "Level");
 
-  block = static_cast<BlockNode *>(stream->getRight()->getChildren()[1].get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getRight()->getChildren()[1].get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "OutSignal3");
 
   decl = ASTQuery::findDeclarationByName(std::string("OutSignal3"), {}, tree);
-  QCOMPARE_EQ(decl->getNodeType(), AST::BundleDeclaration);
-  bundleIndex = static_cast<ListNode *>(decl->getBundle()->index().get());
+  QCOMPARE_EQ(decl->getNodeType(), AST::ArrayDeclaration);
+  bundleIndex = static_cast<ListNode *>(decl->getArrayIndex()->index().get());
   QVERIFY(bundleIndex->size() == 1);
   declSize = static_cast<ValueNode *>(bundleIndex->getChildren()[0].get());
   QVERIFY(declSize->getNodeType() == AST::Int);
@@ -1470,26 +1481,26 @@ void ParserTest::testStreamExpansion() {
 
   //    signal StereoOut[2] { }
   //    MonoSignal >> Level(gain: 1.0) >> StereoOut;
-  streams = CodeValidator::getStreamsAtLine(tree, 25);
+  streams = getStreamsAtLine(tree, 25);
   QVERIFY(streams.size() == 1);
   stream = streams.at(0);
-  name = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(name->getNodeType() == AST::Block);
+  name = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(name->getNodeType() == AST::Entity);
   QVERIFY(name->getName() == "MonoSignal");
   stream = static_cast<StreamNode *>(stream->getRight().get());
   QVERIFY(stream->getNodeType() == AST::Stream);
   func = static_cast<FunctionNode *>(stream->getLeft().get());
   QVERIFY(func->getNodeType() == AST::Function);
-  block = static_cast<BlockNode *>(stream->getRight().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getRight().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "StereoOut");
 
   //    MonoSignal2 >> Level(gain: [1.0, 1.0]) >> StereoOut2;
-  streams = CodeValidator::getStreamsAtLine(tree, 28);
+  streams = getStreamsAtLine(tree, 28);
   QVERIFY(streams.size() == 1);
   stream = streams.at(0);
-  name = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(name->getNodeType() == AST::Block);
+  name = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(name->getNodeType() == AST::Entity);
   QVERIFY(name->getName() == "MonoSignal2");
   stream = static_cast<StreamNode *>(stream->getRight().get());
   QVERIFY(stream->getNodeType() == AST::Stream);
@@ -1512,13 +1523,13 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(value->getNodeType() == AST::Real);
   QVERIFY(value->getRealValue() == 2.0);
 
-  block = static_cast<BlockNode *>(stream->getRight().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getRight().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "StereoOut2");
 
   decl = ASTQuery::findDeclarationByName(std::string("StereoOut2"), {}, tree);
-  QCOMPARE_EQ(decl->getNodeType(), AST::BundleDeclaration);
-  bundleIndex = static_cast<ListNode *>(decl->getBundle()->index().get());
+  QCOMPARE_EQ(decl->getNodeType(), AST::ArrayDeclaration);
+  bundleIndex = static_cast<ListNode *>(decl->getArrayIndex()->index().get());
   QVERIFY(bundleIndex->size() == 1);
   declSize = static_cast<ValueNode *>(bundleIndex->getChildren()[0].get());
   QVERIFY(declSize->getNodeType() == AST::Int);
@@ -1527,11 +1538,11 @@ void ParserTest::testStreamExpansion() {
   //    Out >> Level(gain: 1.0) >> NewSignal;
   //    NewSignal >> Level(gain: 1.0) >> NewSignal2;
 
-  streams = CodeValidator::getStreamsAtLine(tree, 31);
+  streams = getStreamsAtLine(tree, 31);
   QVERIFY(streams.size() == 1);
   stream = streams.at(0);
-  block = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "Out");
 
   stream = static_cast<StreamNode *>(stream->getRight().get());
@@ -1552,22 +1563,22 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(value->getNodeType() == AST::Real);
   QVERIFY(value->getRealValue() == 1.0);
 
-  block = static_cast<BlockNode *>(stream->getRight().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getRight().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "NewSignal");
   decl = ASTQuery::findDeclarationByName(std::string("NewSignal"), {}, tree);
-  QCOMPARE_EQ(decl->getNodeType(), AST::BundleDeclaration);
-  bundleIndex = static_cast<ListNode *>(decl->getBundle()->index().get());
+  QCOMPARE_EQ(decl->getNodeType(), AST::ArrayDeclaration);
+  bundleIndex = static_cast<ListNode *>(decl->getArrayIndex()->index().get());
   QVERIFY(bundleIndex->size() == 1);
   declSize = static_cast<ValueNode *>(bundleIndex->getChildren()[0].get());
   QVERIFY(declSize->getNodeType() == AST::Int);
   QVERIFY(declSize->getIntValue() == 2);
 
-  streams = CodeValidator::getStreamsAtLine(tree, 32);
+  streams = getStreamsAtLine(tree, 32);
   QVERIFY(streams.size() == 1);
   stream = streams.at(0);
-  block = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "NewSignal");
 
   stream = static_cast<StreamNode *>(stream->getRight().get());
@@ -1588,12 +1599,12 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(value->getNodeType() == AST::Real);
   QVERIFY(value->getRealValue() == 1.0);
 
-  block = static_cast<BlockNode *>(stream->getRight().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getRight().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "NewSignal2");
   decl = ASTQuery::findDeclarationByName(std::string("NewSignal2"), {}, tree);
-  QCOMPARE_EQ(decl->getNodeType(), AST::BundleDeclaration);
-  bundleIndex = static_cast<ListNode *>(decl->getBundle()->index().get());
+  QCOMPARE_EQ(decl->getNodeType(), AST::ArrayDeclaration);
+  bundleIndex = static_cast<ListNode *>(decl->getArrayIndex()->index().get());
   QVERIFY(bundleIndex->size() == 1);
   declSize = static_cast<ValueNode *>(bundleIndex->getChildren()[0].get());
   QVERIFY(declSize->getNodeType() == AST::Int);
@@ -1618,12 +1629,12 @@ void ParserTest::testStreamExpansion() {
   QVERIFY(value->getNodeType() == AST::Int);
   QVERIFY(value->getIntValue() == 2);
 
-  block = static_cast<BlockNode *>(stream->getRight().get());
-  QVERIFY(block->getNodeType() == AST::Block);
+  block = static_cast<EntityNode *>(stream->getRight().get());
+  QVERIFY(block->getNodeType() == AST::Entity);
   QVERIFY(block->getName() == "Osc");
   decl = ASTQuery::findDeclarationByName(std::string("Osc"), {}, tree);
-  QCOMPARE_EQ(decl->getNodeType(), AST::BundleDeclaration);
-  bundleIndex = static_cast<ListNode *>(decl->getBundle()->index().get());
+  QCOMPARE_EQ(decl->getNodeType(), AST::ArrayDeclaration);
+  bundleIndex = static_cast<ListNode *>(decl->getArrayIndex()->index().get());
   QVERIFY(bundleIndex->size() == 1);
   declSize = static_cast<ValueNode *>(bundleIndex->getChildren()[0].get());
   QVERIFY(declSize->getNodeType() == AST::Int);
@@ -1698,10 +1709,10 @@ void ParserTest::testValueTypeBundleResolution() {
   std::vector<LangError> errors = validator.getErrors();
 
   std::vector<ASTNode> nodes = tree->getChildren();
-  QVERIFY(nodes.at(1)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(1)->getNodeType() == AST::ArrayDeclaration);
   DeclarationNode *block = static_cast<DeclarationNode *>(nodes.at(1).get());
-  QVERIFY(block->getObjectType() == "constant");
-  std::shared_ptr<BundleNode> bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  std::shared_ptr<ArrayNode> bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Integers");
   ListNode *index = static_cast<ListNode *>(bundle->index().get());
   QVERIFY(index->getNodeType() == AST::List);
@@ -1717,10 +1728,10 @@ void ParserTest::testValueTypeBundleResolution() {
   std::vector<ASTNode> listValues = listnode->getChildren();
   QVERIFY(listValues.size() == 4);
 
-  QVERIFY(nodes.at(2)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(2)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(2).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Floats");
   index = static_cast<ListNode *>(bundle->index().get());
   QVERIFY(index->getNodeType() == AST::List);
@@ -1736,10 +1747,10 @@ void ParserTest::testValueTypeBundleResolution() {
   listValues = listnode->getChildren();
   QVERIFY(listValues.size() == 4);
 
-  QVERIFY(nodes.at(3)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(3)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(3).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Strings");
   index = static_cast<ListNode *>(bundle->index().get());
   QVERIFY(index->getNodeType() == AST::List);
@@ -1755,40 +1766,40 @@ void ParserTest::testValueTypeBundleResolution() {
   listValues = listnode->getChildren();
   QVERIFY(listValues.size() == 4);
 
-  QVERIFY(nodes.at(4)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(4)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(4).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Array_Int");
 
   QVERIFY(nodes.at(5)->getNodeType() == AST::Declaration);
   block = static_cast<DeclarationNode *>(nodes.at(5).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getName() == "Value_Meta");
 
-  QVERIFY(nodes.at(6)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(6)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(6).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Value_Meta_1");
 
-  QVERIFY(nodes.at(7)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(7)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(7).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Values_1");
 
-  QVERIFY(nodes.at(8)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(8)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(8).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Values_2");
 
   // The following cases should produce errors
 
   QVERIFY(nodes.at(9)->getNodeType() == AST::Declaration);
   block = static_cast<DeclarationNode *>(nodes.at(9).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getName() == "Bad_Value_Meta");
 
   LangError error = errors.at(0);
@@ -1798,22 +1809,22 @@ void ParserTest::testValueTypeBundleResolution() {
   //    QVERIFY(error.errorTokens[1] == "meta");
   //    QVERIFY(error.errorTokens[2] == "CRP");
 
-  QVERIFY(nodes.at(10)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(10)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(10).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Values_Mismatch");
   //    error = errors.takeFirst();
-  QVERIFY(error.type == LangError::BundleSizeMismatch);
+  QVERIFY(error.type == LangError::ArraySizeMismatch);
   QVERIFY(error.lineNumber == 44);
   QVERIFY(error.errorTokens[0] == "Values_Mismatch");
   QVERIFY(error.errorTokens[1] == "3");
   QVERIFY(error.errorTokens[2] == "4");
 
-  QVERIFY(nodes.at(11)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(11)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(11).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Values_Mismatch_2");
   error = errors.at(1);
   QVERIFY(error.lineNumber == 48);
@@ -1821,10 +1832,10 @@ void ParserTest::testValueTypeBundleResolution() {
   QVERIFY(error.errorTokens[1] == "3");
   QVERIFY(error.errorTokens[2] == "2");
 
-  QVERIFY(nodes.at(12)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(12)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(12).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Array_Float");
   QVERIFY(errors.size() > 0);
   error = errors.at(2);
@@ -1833,10 +1844,10 @@ void ParserTest::testValueTypeBundleResolution() {
   QVERIFY(error.errorTokens[0] == "Array_Float");
   //    QVERIFY(error.errorTokens[1] == "CRP");
 
-  QVERIFY(nodes.at(13)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(13)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(13).get());
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Array_String");
   error = errors.at(3);
   QVERIFY(error.type == LangError::InvalidIndexType);
@@ -1881,7 +1892,7 @@ void ParserTest::testLists() {
   //            value: [ 16, 32, 64, 128 ]
   //    }
   DeclarationNode *block = static_cast<DeclarationNode *>(nodes.at(1).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   std::vector<std::shared_ptr<PropertyNode>> props = block->getProperties();
   ListNode *list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
@@ -1895,7 +1906,7 @@ void ParserTest::testLists() {
   //            value: [ 16., 32.1, 64., 128. ]
   //    }
   block = static_cast<DeclarationNode *>(nodes.at(2).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   props = block->getProperties();
   list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
@@ -1910,7 +1921,7 @@ void ParserTest::testLists() {
   //            value: [ '16', "32.1", '64', "128" ]
   //    }
   block = static_cast<DeclarationNode *>(nodes.at(3).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   props = block->getProperties();
   list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
@@ -1925,7 +1936,7 @@ void ParserTest::testLists() {
   //            value: [ on, off, on, on ]
   //    }
   block = static_cast<DeclarationNode *>(nodes.at(4).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   props = block->getProperties();
   list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
@@ -1940,30 +1951,30 @@ void ParserTest::testLists() {
   //            value: [ Name1, Name2, Name3, Name4 ]
   //    }
   block = static_cast<DeclarationNode *>(nodes.at(5).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   props = block->getProperties();
   list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
   members = list->getChildren();
   QVERIFY(members.size() == 4);
   foreach (ASTNode member, members) {
-    BlockNode *value = static_cast<BlockNode *>(member.get());
-    QVERIFY(value->getNodeType() == AST::Bundle);
+    EntityNode *value = static_cast<EntityNode *>(member.get());
+    QVERIFY(value->getNodeType() == AST::Array);
   }
 
   //    constant List_Namespaces [4] {
   //            value: [ ns.Name1, ns.Name2, ns.Name3, ns.Name4 ]
   //    }
   block = static_cast<DeclarationNode *>(nodes.at(6).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   props = block->getProperties();
   list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
   members = list->getChildren();
   QVERIFY(members.size() == 4);
   foreach (ASTNode member, members) {
-    BlockNode *value = static_cast<BlockNode *>(member.get());
-    QVERIFY(value->getNodeType() == AST::Block);
+    EntityNode *value = static_cast<EntityNode *>(member.get());
+    QVERIFY(value->getNodeType() == AST::Entity);
     QVERIFY(value->getScopeLevels() == 1);
     QVERIFY(value->getScopeAt(0) == "Ns");
   }
@@ -1982,12 +1993,12 @@ void ParserTest::testLists() {
   DeclarationNode *internalBlock =
       static_cast<DeclarationNode *>(members[0].get());
   QVERIFY(internalBlock->getNodeType() == AST::Declaration);
-  QVERIFY(internalBlock->getObjectType() == "blockType1");
+  QVERIFY(internalBlock->getEntityType() == "blockType1");
   QVERIFY(internalBlock->getName() == "BlockName2");
 
   internalBlock = static_cast<DeclarationNode *>(members[1].get());
   QVERIFY(internalBlock->getNodeType() == AST::Declaration);
-  QVERIFY(internalBlock->getObjectType() == "blockType2");
+  QVERIFY(internalBlock->getEntityType() == "blockType2");
   QVERIFY(internalBlock->getName() == "BlockName3");
 
   //    constant IntegerList [3] {
@@ -1995,7 +2006,7 @@ void ParserTest::testLists() {
   //            meta:	'List of lists'
   //    }
   block = static_cast<DeclarationNode *>(nodes.at(8).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   props = block->getProperties();
   list = static_cast<ListNode *>(props.at(0)->getValue().get());
   QVERIFY(list->getNodeType() == AST::List);
@@ -2063,8 +2074,8 @@ void ParserTest::testScope() {
 
   StreamNode *stream = static_cast<StreamNode *>(nodes.at(3).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
-  BlockNode *node = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  EntityNode *node = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Value");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2073,7 +2084,7 @@ void ParserTest::testScope() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   ExpressionNode *expr = static_cast<ExpressionNode *>(stream->getLeft().get());
   QVERIFY(expr->getNodeType() == AST::Expression);
-  node = static_cast<BlockNode *>(expr->getLeft().get());
+  node = static_cast<EntityNode *>(expr->getLeft().get());
   QVERIFY(node->getName() == "Value_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2082,7 +2093,7 @@ void ParserTest::testScope() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   expr = static_cast<ExpressionNode *>(stream->getLeft().get());
   QVERIFY(expr->getNodeType() == AST::Expression);
-  node = static_cast<BlockNode *>(expr->getRight().get());
+  node = static_cast<EntityNode *>(expr->getRight().get());
   QVERIFY(node->getName() == "Value_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2091,24 +2102,24 @@ void ParserTest::testScope() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   expr = static_cast<ExpressionNode *>(stream->getLeft().get());
   QVERIFY(expr->getNodeType() == AST::Expression);
-  node = static_cast<BlockNode *>(expr->getLeft().get());
+  node = static_cast<EntityNode *>(expr->getLeft().get());
   QVERIFY(node->getName() == "Value_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  node = static_cast<BlockNode *>(expr->getRight().get());
+  node = static_cast<EntityNode *>(expr->getRight().get());
   QVERIFY(node->getName() == "Value_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
 
   stream = static_cast<StreamNode *>(nodes.at(7).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
-  node = static_cast<BlockNode *>(stream->getLeft().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(stream->getLeft().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Block_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  node = static_cast<BlockNode *>(stream->getRight().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(stream->getRight().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Block_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2119,15 +2130,15 @@ void ParserTest::testScope() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   expr = static_cast<ExpressionNode *>(stream->getLeft().get());
   QVERIFY(expr->getNodeType() == AST::Expression);
-  BundleNode *bundle = static_cast<BundleNode *>(expr->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  ArrayNode *bundle = static_cast<ArrayNode *>(expr->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   QVERIFY(static_cast<ValueNode *>(bundle->index()->getChildren().at(0).get())
               ->getIntValue() == 1);
-  bundle = static_cast<BundleNode *>(expr->getRight().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(expr->getRight().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2141,11 +2152,11 @@ void ParserTest::testScope() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   ListNode *list = static_cast<ListNode *>(stream->getLeft().get());
   QVERIFY(list->getNodeType() == AST::List);
-  node = static_cast<BlockNode *>(list->getChildren().at(0).get());
+  node = static_cast<EntityNode *>(list->getChildren().at(0).get());
   QVERIFY(node->getName() == "Value_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  node = static_cast<BlockNode *>(list->getChildren().at(1).get());
+  node = static_cast<EntityNode *>(list->getChildren().at(1).get());
   QVERIFY(node->getName() == "Value_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2154,15 +2165,15 @@ void ParserTest::testScope() {
   QVERIFY(stream->getNodeType() == AST::Stream);
   list = static_cast<ListNode *>(stream->getLeft().get());
   QVERIFY(list->getNodeType() == AST::List);
-  bundle = static_cast<BundleNode *>(list->getChildren().at(0).get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(list->getChildren().at(0).get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   QVERIFY(static_cast<ValueNode *>(bundle->index()->getChildren().at(0).get())
               ->getIntValue() == 1);
-  bundle = static_cast<BundleNode *>(list->getChildren().at(1).get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(list->getChildren().at(1).get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2174,24 +2185,24 @@ void ParserTest::testScope() {
 
   stream = static_cast<StreamNode *>(nodes.at(11).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
-  bundle = static_cast<BundleNode *>(stream->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(stream->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Block_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   list = static_cast<ListNode *>(bundle->index().get());
-  node = static_cast<BlockNode *>(list->getChildren().at(0).get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(list->getChildren().at(0).get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Index_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  bundle = static_cast<BundleNode *>(stream->getRight().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(stream->getRight().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Block_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  node = static_cast<BlockNode *>(bundle->index()->getChildren().at(0).get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(bundle->index()->getChildren().at(0).get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Index_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2204,39 +2215,39 @@ void ParserTest::testScope() {
 
   stream = static_cast<StreamNode *>(nodes.at(13).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
-  bundle = static_cast<BundleNode *>(stream->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(stream->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Block_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   list = static_cast<ListNode *>(bundle->index().get());
   RangeNode *range = static_cast<RangeNode *>(list->getChildren().at(0).get());
   QVERIFY(range->getNodeType() == AST::Range);
-  node = static_cast<BlockNode *>(range->startIndex().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(range->startIndex().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Index_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  node = static_cast<BlockNode *>(range->endIndex().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(range->endIndex().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Index_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  bundle = static_cast<BundleNode *>(stream->getRight().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(stream->getRight().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Block_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   list = static_cast<ListNode *>(bundle->index().get());
   range = static_cast<RangeNode *>(list->getChildren().at(0).get());
   QVERIFY(range->getNodeType() == AST::Range);
-  node = static_cast<BlockNode *>(range->startIndex().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(range->startIndex().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Index_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
-  node = static_cast<BlockNode *>(range->endIndex().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(range->endIndex().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Index_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2246,51 +2257,51 @@ void ParserTest::testScope() {
 
   stream = static_cast<StreamNode *>(nodes.at(14).get());
   QVERIFY(stream->getNodeType() == AST::Stream);
-  bundle = static_cast<BundleNode *>(stream->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(stream->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Block_1");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   list = static_cast<ListNode *>(bundle->index().get());
   range = static_cast<RangeNode *>(list->getChildren().at(0).get());
   QVERIFY(range->getNodeType() == AST::Range);
-  bundle = static_cast<BundleNode *>(range->startIndex().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(range->startIndex().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   QVERIFY(static_cast<ValueNode *>(bundle->index()->getChildren().at(0).get())
               ->getIntValue() == 1);
-  bundle = static_cast<BundleNode *>(range->endIndex().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(range->endIndex().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   QVERIFY(static_cast<ValueNode *>(bundle->index()->getChildren().at(0).get())
               ->getIntValue() == 2);
-  bundle = static_cast<BundleNode *>(stream->getRight().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(stream->getRight().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Block_2");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   list = static_cast<ListNode *>(bundle->index().get());
   range = static_cast<RangeNode *>(list->getChildren().at(0).get());
   QVERIFY(range->getNodeType() == AST::Range);
-  bundle = static_cast<BundleNode *>(range->startIndex().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(range->startIndex().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   QVERIFY(static_cast<ValueNode *>(bundle->index()->getChildren().at(0).get())
               ->getIntValue() == 1);
-  bundle = static_cast<BundleNode *>(range->endIndex().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(range->endIndex().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   QVERIFY(static_cast<ValueNode *>(bundle->index()->getChildren().at(0).get())
               ->getIntValue() == 2);
-  bundle = static_cast<BundleNode *>(stream->getRight().get());
+  bundle = static_cast<ArrayNode *>(stream->getRight().get());
 
   //    Input >> Ns::Function () >> Output;
   //    Input >> Ns::Function ( property: Ns::Value ) >> Output;
@@ -2315,8 +2326,8 @@ void ParserTest::testScope() {
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
   std::vector<std::shared_ptr<PropertyNode>> props = func->getProperties();
-  node = static_cast<BlockNode *>(props.at(0)->getValue().get());
-  QVERIFY(node->getNodeType() == AST::Block);
+  node = static_cast<EntityNode *>(props.at(0)->getValue().get());
+  QVERIFY(node->getNodeType() == AST::Entity);
   QVERIFY(node->getName() == "Value");
   QVERIFY(node->getScopeLevels() == 1);
   QVERIFY(node->getScopeAt(0) == "Ns");
@@ -2331,12 +2342,12 @@ void ParserTest::testPortProperty() {
   DeclarationNode *block =
       static_cast<DeclarationNode *>(tree->getChildren().at(1).get());
   QVERIFY(block->getNodeType() == AST::Declaration);
-  PortPropertyNode *value = static_cast<PortPropertyNode *>(
+  MemberAccessNode *value = static_cast<MemberAccessNode *>(
       block->getPropertyValue("property").get());
   QVERIFY(value != nullptr);
-  QVERIFY(value->getNodeType() == AST::PortProperty);
-  QVERIFY(value->getName() == "Port");
-  QVERIFY(value->getPortName() == "rate");
+  QVERIFY(value->getNodeType() == AST::MemberAccess);
+  QVERIFY(value->getEntity() == "Port");
+  QVERIFY(value->getPropertyName() == "rate");
 }
 
 void ParserTest::testBundleIndeces() {
@@ -2348,14 +2359,14 @@ void ParserTest::testBundleIndeces() {
 
   QVERIFY(nodes.at(0)->getNodeType() == AST::Declaration);
   DeclarationNode *block = static_cast<DeclarationNode *>(nodes.at(0).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 8);
 
-  QVERIFY(nodes.at(1)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(nodes.at(1)->getNodeType() == AST::ArrayDeclaration);
   block = static_cast<DeclarationNode *>(nodes.at(1).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 13);
-  BundleNode *bundle = block->getBundle().get();
+  ArrayNode *bundle = block->getArrayIndex().get();
   QVERIFY(bundle->getName() == "SIZE");
   QVERIFY(bundle->getChildren().size() == 1);
   QVERIFY(bundle->getLine() == 13);
@@ -2394,10 +2405,10 @@ void ParserTest::testBundleIndeces() {
 
   // constant Array_Parens [ ( CONST * 2 ) + 1 ] {}
   block = static_cast<DeclarationNode *>(nodes.at(6).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 23);
-  bundle = block->getBundle().get();
+  bundle = block->getArrayIndex().get();
   QVERIFY(bundle->getName() == "Array_Parens");
   QVERIFY(bundle->getChildren().size() == 1);
   indexList = bundle->index().get();
@@ -2410,16 +2421,16 @@ void ParserTest::testBundleIndeces() {
   QVERIFY(expr->getLine() == 23);
   ExpressionNode *expr2 = static_cast<ExpressionNode *>(expr->getLeft().get());
   QVERIFY(expr2->getExpressionType() == ExpressionNode::Multiply);
-  QVERIFY(expr2->getLeft()->getNodeType() == AST::Block);
+  QVERIFY(expr2->getLeft()->getNodeType() == AST::Entity);
   QVERIFY(expr2->getRight()->getNodeType() == AST::Int);
   QVERIFY(expr2->getLine() == 23);
 
   // constant Array_Expr [ SIZE [1] + SIZE [1 * 2] ] {}
   block = static_cast<DeclarationNode *>(nodes.at(8).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
   QVERIFY(block->getLine() == 26);
-  QVERIFY(block->getObjectType() == "constant");
-  bundle = block->getBundle().get();
+  QVERIFY(block->getEntityType() == "constant");
+  bundle = block->getArrayIndex().get();
   QVERIFY(bundle->getName() == "Array_Expr");
   QVERIFY(bundle->getLine() == 26);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -2430,8 +2441,8 @@ void ParserTest::testBundleIndeces() {
   QVERIFY(expr->getNodeType() == AST::Expression);
   QVERIFY(expr->getExpressionType() == ExpressionNode::Add);
   QVERIFY(expr->getLine() == 26);
-  bundle = static_cast<BundleNode *>(expr->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(expr->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "SIZE");
   QVERIFY(bundle->getChildren().size() == 1);
   indexList = bundle->index().get();
@@ -2440,8 +2451,8 @@ void ParserTest::testBundleIndeces() {
   value = static_cast<ValueNode *>(indexList->getChildren().at(0).get());
   QVERIFY(value->getNodeType() == AST::Int);
   QVERIFY(value->getIntValue() == 1);
-  bundle = static_cast<BundleNode *>(expr->getRight().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(expr->getRight().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   indexList = bundle->index().get();
   QVERIFY(indexList->getNodeType() == AST::List);
   QVERIFY(indexList->size() == 1);
@@ -2454,10 +2465,10 @@ void ParserTest::testBundleIndeces() {
 
   // constant Array_Expr2 [ SIZE [1] / SIZE [1 - 2] ] {}
   block = static_cast<DeclarationNode *>(nodes.at(9).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 27);
-  bundle = block->getBundle().get();
+  bundle = block->getArrayIndex().get();
   QVERIFY(bundle->getName() == "Array_Expr2");
   QVERIFY(bundle->getChildren().size() == 1);
   QVERIFY(bundle->getLine() == 27);
@@ -2468,8 +2479,8 @@ void ParserTest::testBundleIndeces() {
   QVERIFY(expr->getNodeType() == AST::Expression);
   QVERIFY(expr->getExpressionType() == ExpressionNode::Divide);
   QVERIFY(expr->getLine() == 27);
-  bundle = static_cast<BundleNode *>(expr->getLeft().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(expr->getLeft().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getName() == "SIZE");
   QVERIFY(bundle->getChildren().size() == 1);
   QVERIFY(bundle->getLine() == 27);
@@ -2480,8 +2491,8 @@ void ParserTest::testBundleIndeces() {
   QVERIFY(value->getNodeType() == AST::Int);
   QVERIFY(value->getIntValue() == 1);
   QVERIFY(value->getLine() == 27);
-  bundle = static_cast<BundleNode *>(expr->getRight().get());
-  QVERIFY(bundle->getNodeType() == AST::Bundle);
+  bundle = static_cast<ArrayNode *>(expr->getRight().get());
+  QVERIFY(bundle->getNodeType() == AST::Array);
   QVERIFY(bundle->getLine() == 27);
   indexList = bundle->index().get();
   QVERIFY(indexList->getNodeType() == AST::List);
@@ -2503,7 +2514,7 @@ void ParserTest::testBasicNoneSwitch() {
 
   QVERIFY(nodes.at(0)->getNodeType() == AST::Declaration);
   DeclarationNode *block = static_cast<DeclarationNode *>(nodes.at(0).get());
-  QVERIFY(block->getObjectType() == "object");
+  QVERIFY(block->getEntityType() == "object");
   std::vector<std::shared_ptr<PropertyNode>> properties =
       block->getProperties();
   QVERIFY(properties.size() == 3);
@@ -2626,15 +2637,15 @@ void ParserTest::testBasicStream() {
   std::vector<ASTNode> streamParts = node->getChildren();
   QVERIFY(streamParts.size() == 2);
   AST *streamComp = streamParts.at(0).get();
-  QVERIFY(streamComp->getNodeType() == AST::Block);
+  QVERIFY(streamComp->getNodeType() == AST::Entity);
   QVERIFY(streamComp->getLine() == 3);
-  BlockNode *nameNode = static_cast<BlockNode *>(streamComp);
+  EntityNode *nameNode = static_cast<EntityNode *>(streamComp);
   QVERIFY(nameNode->getName() == "Val1");
   QVERIFY(nameNode->getLine() == 3);
   streamComp = streamParts.at(1).get();
-  QVERIFY(streamComp->getNodeType() == AST::Block);
+  QVERIFY(streamComp->getNodeType() == AST::Entity);
   QVERIFY(streamComp->getLine() == 3);
-  nameNode = static_cast<BlockNode *>(streamComp);
+  nameNode = static_cast<EntityNode *>(streamComp);
   QVERIFY(nameNode->getName() == "Val2");
   QVERIFY(nameNode->getLine() == 3);
 
@@ -2662,9 +2673,9 @@ void ParserTest::testBasicStream() {
   QVERIFY(node->getNodeType() == AST::Stream);
   QVERIFY(node->getLine() == 6);
   streamComp = node->getLeft().get();
-  QVERIFY(streamComp->getNodeType() == AST::Block);
+  QVERIFY(streamComp->getNodeType() == AST::Entity);
   QVERIFY(streamComp->getLine() == 6);
-  nameNode = static_cast<BlockNode *>(streamComp);
+  nameNode = static_cast<EntityNode *>(streamComp);
   QVERIFY(nameNode->getName() == "Val1");
   QVERIFY(nameNode->getLine() == 6);
   QVERIFY(node->getRight()->getNodeType() == AST::Stream);
@@ -2684,8 +2695,8 @@ void ParserTest::testBasicStream() {
   functionNode = static_cast<FunctionNode *>(streamComp);
   QVERIFY(functionNode->getName() == "Func2");
   QVERIFY(functionNode->getLine() == 7);
-  QVERIFY(node->getRight()->getNodeType() == AST::Block);
-  nameNode = static_cast<BlockNode *>(node->getRight().get());
+  QVERIFY(node->getRight()->getNodeType() == AST::Entity);
+  nameNode = static_cast<EntityNode *>(node->getRight().get());
   QVERIFY(nameNode->getName() == "Val2");
   QVERIFY(nameNode->getLine() == 8);
 
@@ -2693,9 +2704,9 @@ void ParserTest::testBasicStream() {
   node = static_cast<StreamNode *>(nodes.at(4).get());
   QVERIFY(node->getNodeType() == AST::Stream);
   QVERIFY(node->getLine() == 10);
-  QVERIFY(node->getLeft()->getNodeType() == AST::Bundle);
-  QVERIFY(node->getRight()->getNodeType() == AST::Bundle);
-  BundleNode *bundle = static_cast<BundleNode *>(node->getLeft().get());
+  QVERIFY(node->getLeft()->getNodeType() == AST::Array);
+  QVERIFY(node->getRight()->getNodeType() == AST::Array);
+  ArrayNode *bundle = static_cast<ArrayNode *>(node->getLeft().get());
   QVERIFY(bundle->getName() == "Bundle1");
   QVERIFY(bundle->getLine() == 10);
   ListNode *indexList = bundle->index().get();
@@ -2706,7 +2717,7 @@ void ParserTest::testBasicStream() {
   QVERIFY(value->getNodeType() == AST::Int);
   QVERIFY(value->getLine() == 10);
   QVERIFY(value->getIntValue() == 1);
-  bundle = static_cast<BundleNode *>(node->getRight().get());
+  bundle = static_cast<ArrayNode *>(node->getRight().get());
   QVERIFY(bundle->getName() == "Bundle2");
   QVERIFY(bundle->getLine() == 10);
   indexList = bundle->index().get();
@@ -2721,21 +2732,21 @@ void ParserTest::testBasicStream() {
   node = static_cast<StreamNode *>(nodes.at(5).get());
   QVERIFY(node->getNodeType() == AST::Stream);
   QVERIFY(node->getLeft()->getNodeType() == AST::Expression);
-  QVERIFY(node->getRight()->getNodeType() == AST::Bundle);
+  QVERIFY(node->getRight()->getNodeType() == AST::Array);
   QVERIFY(node->getLine() == 11);
   ExpressionNode *expression =
       static_cast<ExpressionNode *>(node->getLeft().get());
   QVERIFY(expression->getExpressionType() == ExpressionNode::Multiply);
-  QVERIFY(expression->getLeft()->getNodeType() == AST::Block);
+  QVERIFY(expression->getLeft()->getNodeType() == AST::Entity);
   QVERIFY(expression->getLine() == 11);
-  nameNode = static_cast<BlockNode *>(expression->getLeft().get());
+  nameNode = static_cast<EntityNode *>(expression->getLeft().get());
   QVERIFY(nameNode->getName() == "Val1");
   QVERIFY(nameNode->getLine() == 11);
   QVERIFY(expression->getRight()->getNodeType() == AST::Int);
   QVERIFY(
       static_cast<ValueNode *>(expression->getRight().get())->getIntValue() ==
       3);
-  bundle = static_cast<BundleNode *>(node->getRight().get());
+  bundle = static_cast<ArrayNode *>(node->getRight().get());
   QVERIFY(bundle->getName() == "Bundle");
   QVERIFY(bundle->getLine() == 11);
   indexList = bundle->index().get();
@@ -2750,20 +2761,20 @@ void ParserTest::testBasicStream() {
   node = static_cast<StreamNode *>(nodes.at(6).get());
   QVERIFY(node->getNodeType() == AST::Stream);
   QVERIFY(node->getLeft()->getNodeType() == AST::Expression);
-  QVERIFY(node->getRight()->getNodeType() == AST::Bundle);
+  QVERIFY(node->getRight()->getNodeType() == AST::Array);
   QVERIFY(node->getLine() == 12);
   expression = static_cast<ExpressionNode *>(node->getLeft().get());
   QVERIFY(expression->getExpressionType() == ExpressionNode::Multiply);
-  QVERIFY(expression->getLeft()->getNodeType() == AST::Bundle);
+  QVERIFY(expression->getLeft()->getNodeType() == AST::Array);
   QVERIFY(expression->getLine() == 12);
-  bundle = static_cast<BundleNode *>(expression->getLeft().get());
+  bundle = static_cast<ArrayNode *>(expression->getLeft().get());
   QVERIFY(bundle->getName() == "Bundle1");
   QVERIFY(bundle->getLine() == 12);
   QVERIFY(expression->getRight()->getNodeType() == AST::Real);
   QVERIFY(
       static_cast<ValueNode *>(expression->getRight().get())->getRealValue() ==
       0.5);
-  bundle = static_cast<BundleNode *>(node->getRight().get());
+  bundle = static_cast<ArrayNode *>(node->getRight().get());
   QVERIFY(bundle->getName() == "Bundle2");
   QVERIFY(bundle->getLine() == 12);
   indexList = bundle->index().get();
@@ -2777,10 +2788,10 @@ void ParserTest::testBasicStream() {
   //    BundleRange[1:2] >> BundleRange2[3:4];
   node = static_cast<StreamNode *>(nodes.at(7).get());
   QVERIFY(node->getNodeType() == AST::Stream);
-  QVERIFY(node->getLeft()->getNodeType() == AST::Bundle);
-  QVERIFY(node->getRight()->getNodeType() == AST::Bundle);
+  QVERIFY(node->getLeft()->getNodeType() == AST::Array);
+  QVERIFY(node->getRight()->getNodeType() == AST::Array);
   QVERIFY(node->getLine() == 14);
-  bundle = static_cast<BundleNode *>(node->getLeft().get());
+  bundle = static_cast<ArrayNode *>(node->getLeft().get());
   QVERIFY(bundle->getName() == "BundleRange");
   QVERIFY(bundle->getLine() == 14);
   ListNode *index = static_cast<ListNode *>(bundle->index().get());
@@ -2801,7 +2812,7 @@ void ParserTest::testBasicStream() {
   QVERIFY(value->getLine() == 14);
   QVERIFY(value->getIntValue() == 2);
 
-  bundle = static_cast<BundleNode *>(node->getRight().get());
+  bundle = static_cast<ArrayNode *>(node->getRight().get());
   QVERIFY(bundle->getName() == "BundleRange2");
   QVERIFY(bundle->getLine() == 14);
   index = static_cast<ListNode *>(bundle->index().get());
@@ -2824,7 +2835,7 @@ void ParserTest::testBasicStream() {
   //    AudioIn[1] >> level(gain: 1.5) >> AudioOut[1];
   node = static_cast<StreamNode *>(nodes.at(8).get());
   QVERIFY(node->getNodeType() == AST::Stream);
-  QVERIFY(node->getLeft()->getNodeType() == AST::Bundle);
+  QVERIFY(node->getLeft()->getNodeType() == AST::Array);
   QVERIFY(node->getRight()->getNodeType() == AST::Stream);
   QVERIFY(node->getLine() == 16);
   node = static_cast<StreamNode *>(node->getRight().get());
@@ -2843,9 +2854,9 @@ void ParserTest::testBasicStream() {
   //    A[1:2,3,4] >> B[1,2,3:4] >> C[1,2:3,4] >> D[1,2,3,4];
   node = static_cast<StreamNode *>(nodes.at(9).get());
   QVERIFY(node->getNodeType() == AST::Stream);
-  QVERIFY(node->getLeft()->getNodeType() == AST::Bundle);
+  QVERIFY(node->getLeft()->getNodeType() == AST::Array);
   QVERIFY(node->getRight()->getNodeType() == AST::Stream);
-  bundle = static_cast<BundleNode *>(node->getLeft().get());
+  bundle = static_cast<ArrayNode *>(node->getLeft().get());
   QVERIFY(bundle->getName() == "A");
   QVERIFY(bundle->getLine() == 18);
   ListNode *list = static_cast<ListNode *>(bundle->index().get());
@@ -2860,14 +2871,14 @@ void ParserTest::testBasicStream() {
   QVERIFY(l->size() == 2);
   std::vector<ASTNode> elements = l->getChildren();
   QVERIFY(elements.size() == 2);
-  QVERIFY(elements.at(0)->getNodeType() == AST::Bundle);
-  QVERIFY(elements.at(1)->getNodeType() == AST::Bundle);
+  QVERIFY(elements.at(0)->getNodeType() == AST::Array);
+  QVERIFY(elements.at(1)->getNodeType() == AST::Array);
   l = static_cast<ListNode *>(node->getRight().get());
   QVERIFY(l->size() == 2);
   elements = l->getChildren();
   QVERIFY(elements.size() == 2);
-  QVERIFY(elements.at(0)->getNodeType() == AST::Bundle);
-  QVERIFY(elements.at(1)->getNodeType() == AST::Bundle);
+  QVERIFY(elements.at(0)->getNodeType() == AST::Array);
+  QVERIFY(elements.at(1)->getNodeType() == AST::Array);
 
   QVERIFY(l->getLine() == 20);
 }
@@ -2879,10 +2890,10 @@ void ParserTest::testBasicBundle() {
   std::vector<ASTNode> nodes = tree->getChildren();
   QVERIFY(nodes.size() == 8);
   DeclarationNode *block = static_cast<DeclarationNode *>(nodes.at(1).get());
-  QVERIFY(block->getNodeType() == AST::BundleDeclaration);
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getNodeType() == AST::ArrayDeclaration);
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 5);
-  std::shared_ptr<BundleNode> bundle = block->getBundle();
+  std::shared_ptr<ArrayNode> bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Integer");
   QVERIFY(bundle->getLine() == 5);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -2911,9 +2922,9 @@ void ParserTest::testBasicBundle() {
 
   // Next Block - Float list
   block = static_cast<DeclarationNode *>(nodes.at(2).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 10);
-  bundle = block->getBundle();
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "Float");
   QVERIFY(bundle->getLine() == 10);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -2943,9 +2954,9 @@ void ParserTest::testBasicBundle() {
 
   // Next Block - String list
   block = static_cast<DeclarationNode *>(nodes.at(3).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 15);
-  bundle = block->getBundle();
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "String");
   QVERIFY(bundle->getLine() == 15);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -2974,9 +2985,9 @@ void ParserTest::testBasicBundle() {
 
   // Next Block - UVar list
   block = static_cast<DeclarationNode *>(nodes.at(4).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 21);
-  bundle = block->getBundle();
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "UVar");
   QVERIFY(bundle->getLine() == 21);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -2993,21 +3004,21 @@ void ParserTest::testBasicBundle() {
   QVERIFY(propertyValue->getNodeType() == AST::List);
   listValues = propertyValue->getChildren();
   QVERIFY(listValues.size() == 7);
-  QVERIFY(listValues.at(0)->getNodeType() == AST::Block);
-  QVERIFY(listValues.at(1)->getNodeType() == AST::Block);
-  QVERIFY(listValues.at(2)->getNodeType() == AST::Block);
-  QVERIFY(listValues.at(3)->getNodeType() == AST::Block);
-  QVERIFY(listValues.at(4)->getNodeType() == AST::Block);
-  QVERIFY(listValues.at(5)->getNodeType() == AST::Block);
-  QVERIFY(listValues.at(6)->getNodeType() == AST::Block);
+  QVERIFY(listValues.at(0)->getNodeType() == AST::Entity);
+  QVERIFY(listValues.at(1)->getNodeType() == AST::Entity);
+  QVERIFY(listValues.at(2)->getNodeType() == AST::Entity);
+  QVERIFY(listValues.at(3)->getNodeType() == AST::Entity);
+  QVERIFY(listValues.at(4)->getNodeType() == AST::Entity);
+  QVERIFY(listValues.at(5)->getNodeType() == AST::Entity);
+  QVERIFY(listValues.at(6)->getNodeType() == AST::Entity);
   property = block->getProperties().at(1);
   QVERIFY(property->getName() == "meta");
 
   // Next Block - ArrayList list
   block = static_cast<DeclarationNode *>(nodes.at(5).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 26);
-  bundle = block->getBundle();
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "ArrayList");
   QVERIFY(bundle->getLine() == 26);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -3024,16 +3035,16 @@ void ParserTest::testBasicBundle() {
   QVERIFY(propertyValue->getNodeType() == AST::List);
   listValues = propertyValue->getChildren();
   QVERIFY(listValues.size() == 2);
-  QVERIFY(listValues.at(0)->getNodeType() == AST::Bundle);
-  QVERIFY(listValues.at(1)->getNodeType() == AST::Bundle);
+  QVERIFY(listValues.at(0)->getNodeType() == AST::Array);
+  QVERIFY(listValues.at(1)->getNodeType() == AST::Array);
   property = block->getProperties().at(1);
   QVERIFY(property->getName() == "meta");
 
   // Next Block - BlockList list
   block = static_cast<DeclarationNode *>(nodes.at(6).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 31);
-  bundle = block->getBundle();
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "BlockList");
   QVERIFY(bundle->getLine() == 31);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -3058,9 +3069,9 @@ void ParserTest::testBasicBundle() {
 
   // Next Block - BlockBundleList list
   block = static_cast<DeclarationNode *>(nodes.at(7).get());
-  QVERIFY(block->getObjectType() == "constant");
+  QVERIFY(block->getEntityType() == "constant");
   QVERIFY(block->getLine() == 36);
-  bundle = block->getBundle();
+  bundle = block->getArrayIndex();
   QVERIFY(bundle->getName() == "BlockBundleList");
   QVERIFY(bundle->getLine() == 36);
   QVERIFY(bundle->getChildren().size() == 1);
@@ -3077,17 +3088,17 @@ void ParserTest::testBasicBundle() {
   QVERIFY(propertyValue->getNodeType() == AST::List);
   listValues = propertyValue->getChildren();
   QVERIFY(listValues.size() == 3);
-  QVERIFY(listValues.at(0)->getNodeType() == AST::BundleDeclaration);
-  QVERIFY(listValues.at(1)->getNodeType() == AST::BundleDeclaration);
-  QVERIFY(listValues.at(2)->getNodeType() == AST::BundleDeclaration);
+  QVERIFY(listValues.at(0)->getNodeType() == AST::ArrayDeclaration);
+  QVERIFY(listValues.at(1)->getNodeType() == AST::ArrayDeclaration);
+  QVERIFY(listValues.at(2)->getNodeType() == AST::ArrayDeclaration);
   property = block->getProperties().at(1);
   QVERIFY(property->getName() == "meta");
 
   //    // Next Block - IntegerList list
   //    block = static_cast<DeclarationNode *>(nodes.at(7));
-  //    QVERIFY(block->getObjectType() == "constant");
+  //    QVERIFY(block->getEntityType() == "constant");
   //    QVERIFY(block->getLine() == 46);
-  //    bundle = block->getBundle();
+  //    bundle = block->getArrayIndex();
   //    QVERIFY(bundle->getName() == "IntegerList");
   //    QVERIFY(bundle->getLine() == 46);
   //    QVERIFY(bundle->getChildren().size() == 1);
@@ -3109,9 +3120,9 @@ void ParserTest::testBasicBundle() {
 
   //    // Next Block - IntegerList list
   //    block = static_cast<DeclarationNode *>(nodes.at(8));
-  //    QVERIFY(block->getObjectType() == "constant");
+  //    QVERIFY(block->getEntityType() == "constant");
   //    QVERIFY(block->getLine() == 52);
-  //    bundle = block->getBundle();
+  //    bundle = block->getArrayIndex();
   //    QVERIFY(bundle->getName() == "IntegerList");
   //    QVERIFY(bundle->getLine() == 53);
   //    QVERIFY(bundle->getChildren().size() == 1);
@@ -3147,8 +3158,8 @@ void ParserTest::testBasicBlocks() {
   QVERIFY(property != nullptr && property->getChildren().size() == 1);
   QVERIFY(property->getName() == "rate");
   AST *propertyValue = property->getChildren().at(0).get();
-  QVERIFY(propertyValue->getNodeType() == AST::Block);
-  QVERIFY(static_cast<BlockNode *>(propertyValue)->getName() == "AudioRate");
+  QVERIFY(propertyValue->getNodeType() == AST::Entity);
+  QVERIFY(static_cast<EntityNode *>(propertyValue)->getName() == "AudioRate");
   property = properties.at(1);
   QVERIFY(property != nullptr && property->getChildren().size() == 1);
   QVERIFY(property->getName() == "meta");
@@ -3193,7 +3204,7 @@ void ParserTest::testBasicBlocks() {
   QVERIFY(propertyValue->getNodeType() == AST::Declaration);
   DeclarationNode *object = static_cast<DeclarationNode *>(propertyValue);
   QVERIFY(object->getName() == "");
-  QVERIFY(object->getObjectType() == "");
+  QVERIFY(object->getEntityType() == "");
   std::vector<std::shared_ptr<PropertyNode>> objProperties =
       static_cast<DeclarationNode *>(object)->getProperties();
   QVERIFY(objProperties.size() == 2);
@@ -3233,7 +3244,7 @@ void ParserTest::testBasicBlocks() {
       static_cast<StreamNode *>(listnode->getChildren().at(0).get());
   QVERIFY(streamNode->getChildren().size() == 2);
   QVERIFY(streamNode->getChildren().at(0)->getNodeType() == AST::Function);
-  QVERIFY(streamNode->getChildren().at(1)->getNodeType() == AST::Bundle);
+  QVERIFY(streamNode->getChildren().at(1)->getNodeType() == AST::Array);
   property = properties.at(1);
   QVERIFY(property != nullptr && property->getChildren().size() == 1);
   QVERIFY(property->getName() == "meta");
@@ -3293,7 +3304,7 @@ void ParserTest::testLibraryBasicTypes() {
   for (const QString &typeName : typesToCheck) {
     type = library.findTypeInLibrary(typeName.toStdString());
     QVERIFY(type);
-    QVERIFY(library.isValidBlock(type.get()));
+    QVERIFY(library.isValidEntity(type.get()));
   }
 }
 
@@ -3326,11 +3337,11 @@ void ParserTest::testTriggersRegistration() {
   QVERIFY(triggerSources->getNodeType() == AST::List);
   QVERIFY(triggerSources->getChildren().size() == 3);
   auto block =
-      std::static_pointer_cast<BlockNode>(triggerSources->getChildren()[0]);
+      std::static_pointer_cast<EntityNode>(triggerSources->getChildren()[0]);
   QVERIFY(block->getName() == "Switch1");
-  block = std::static_pointer_cast<BlockNode>(triggerSources->getChildren()[1]);
+  block = std::static_pointer_cast<EntityNode>(triggerSources->getChildren()[1]);
   QVERIFY(block->getName() == "Switch2");
-  block = std::static_pointer_cast<BlockNode>(triggerSources->getChildren()[2]);
+  block = std::static_pointer_cast<EntityNode>(triggerSources->getChildren()[2]);
   QVERIFY(block->getName() == "Switch3");
 }
 void ParserTest::testResetRegistration() {

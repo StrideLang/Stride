@@ -41,7 +41,7 @@ endif()
 target_compile_definitions(stride_tests PUBLIC "-DBUILDPATH=\"${CMAKE_SOURCE_DIR}\"")
 target_compile_definitions(stride_tests PUBLIC "-DSTRIDEROOT=\"${CMAKE_SOURCE_DIR}/strideroot\"")
 target_compile_definitions(stride_tests PUBLIC "-DSTRIDEBIN=\"${CMAKE_CURRENT_BINARY_DIR}\"")
-target_link_libraries(stride_tests StrideParser StrideCodegen Qt6::Core Qt6::Test)
+target_link_libraries(stride_tests StrideParser StrideCodegen StrideCppGen StridePlugins Qt6::Core Qt6::Test)
 
 set_property(TARGET stride_tests PROPERTY CXX_STANDARD 17)
 set_property(TARGET stride_tests PROPERTY CXX_STANDARD_REQUIRED ON)
