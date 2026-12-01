@@ -1,4 +1,4 @@
-use SaturnM7 version 1.0
+use SaturnM7Cpp version 1.0
 
 import Dsp::Generators as Generators
 
