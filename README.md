@@ -18,7 +18,6 @@ Stride is built modularly across specialized repositories integrated here as sub
 | **`stridegen`** | [StrideLang/stridegen](https://github.com/StrideLang/stridegen) | Target code generation engine. |
 | **`stridejit`** | [StrideLang/stridejit](https://github.com/StrideLang/stridejit) | JIT compilation engine and runtime execution environment. |
 | **`strideroot`** | [StrideLang/strideroot](https://github.com/StrideLang/strideroot) | Core platform definitions, runtime libraries, and target frameworks. |
-| **`editor`** | [StrideLang/editor](https://github.com/StrideLang/editor) | Legacy standalone desktop IDE (`StrideIDE` - deprecated). |
 
 ---
 
