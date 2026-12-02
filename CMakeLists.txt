@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.13) 
 
-set(STRIDE_PROJECT_VERSION "0.1.0")
+set(STRIDE_PROJECT_VERSION "0.2.0")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/stridelang/CMakeLists.txt")
     file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/stridelang/CMakeLists.txt" _stridelang_project_line
          REGEX "project\\(stridelang VERSION [0-9]+\\.[0-9]+\\.[0-9]+")
