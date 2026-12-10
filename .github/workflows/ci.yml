@@ -107,6 +107,14 @@ jobs:
         run: |
           ./build/stridejit/stridetest "${{ env.STRIDEROOT }}/library/1.0/tests" --root "${{ env.STRIDEROOT }}" --verbose
 
+      # The same tests unoptimized: code whose result depends on the
+      # optimizer (a store past a temporary that -O2 removes, a read of
+      # memory nothing wrote) passes at -O2 and fails or hangs here
+      - name: Run Library Unit Tests at -O0
+        timeout-minutes: 30
+        run: |
+          ./build/stridejit/stridetest "${{ env.STRIDEROOT }}/library/1.0/tests" --root "${{ env.STRIDEROOT }}" -O0 --no-cache
+
       - name: Print Stack Traces from Core Dumps
         if: failure()
         run: |
