@@ -1,30 +1,31 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 		propertyInputPort TestPort {
 			name: "test"
-			block: TestBlock
-			default: 1.0
+			entity: TestEntity
 		}
 	]
-	blocks: [
+	entities: [
+		signal TestEntity { default: 1.0 domain: OutputPort.domain }
 		signal Output[2] {}
 	]
 	streams: [
-		Input * TestBlock >> Output[0];
+		Input * TestEntity >> Output[0];
 		Input >> Output[1];
 	]
 }
 
-signal SigIn[2] { domain: AudioDomain }
+signal SigIn[2] { domain: PlatformAudioDomain }
 
 AudioIn >> SigIn;
 

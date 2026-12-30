@@ -1,15 +1,17 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module Last {
 	ports: [
         mainInputPort InputPort {
-            block: Input
+            entity: Input
         }
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
         signal Input[InputPort.size] {}
         signal Index {}
     ]
@@ -21,7 +23,7 @@ module Last {
 
 signal Signal {
 	default: 0.15
-	domain: AudioDomain
+	domain: PlatformAudioDomain
 }
 
 signal Six[6] { default: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]}

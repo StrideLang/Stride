@@ -1,15 +1,15 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 loop Add {
 	ports: [
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		}
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 	]
-	blocks: [
+	entities: [
 		signal Input[InputPort.size] {domain: InputPort.domain}
 		signal Output {default: 0 domain: InputPort.domain}
 		signal Index { default: 0 reset: Reset domain: InputPort.domain}
@@ -26,6 +26,6 @@ loop Add {
 	]
 }
 
-signal List[20] { default: 1 domain: AudioDomain}
+signal List[20] { default: 1 domain: PlatformAudioDomain}
 
 List >> Add() >> AudioOut[0];

@@ -1,15 +1,17 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		}
 	]
-	blocks: [
+	entities: [
 		signal Input[2] {}
 		signal Output[2] {}
 	]
@@ -19,9 +21,9 @@ module Test {
 	]
 }
 
-signal SigIn[2] { rate: AudioRate domain: AudioDomain }
-signal OutA[2] { rate: AudioRate domain: AudioDomain }
-signal OutB[2] { rate: AudioRate domain: AudioDomain }
+signal SigIn[2] { domain: PlatformAudioDomain }
+signal OutA[2] { domain: PlatformAudioDomain }
+signal OutB[2] { domain: PlatformAudioDomain }
 
 AudioIn >> SigIn;
 

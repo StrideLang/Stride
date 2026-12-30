@@ -1,6 +1,6 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
-use DesktopAudio
+use Desktop
 
 use FakeSystem version 1.0
 

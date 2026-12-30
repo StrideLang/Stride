@@ -36,7 +36,7 @@ bypass: 	DigitalIn[1]
 ) 
 >> MainOutput;
 
-#Declare a control block labeled 'GainValue'
+#Declare a control entity labeled 'GainValue'
 
 signal GainValue {
 default:	0.0

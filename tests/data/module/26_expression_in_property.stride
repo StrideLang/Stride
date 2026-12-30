@@ -1,19 +1,21 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 import Dsp::Generators as Generators
 
 module Gen {
 	ports: [
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
         propertyInputPort PropertyPort {
             name: "prop"
-            block: Property
-            default: 1.0
+            entity: Property
         }
     ]
-    blocks: [
+    entities: [
+        signal Property { default: 1.0 domain: OutputPort.domain }
     ]
     streams: [
         Property + 0.1 >> Output;
@@ -21,9 +23,14 @@ module Gen {
 }
 
 signal Signal {
-	default: 0.15
-	domain: AudioDomain
+	domain: PlatformAudioDomain
 }
 
-Gen(prop: AudioIn[0] + 0.4) >> AudioOut[0];
-Gen(prop: AudioIn[0] + AudioIn[1] + Signal ) >> AudioOut[1];
+signal SigIn[2] { domain: PlatformAudioDomain }
+
+AudioIn[0] >> SigIn[0];
+AudioIn[1] >> SigIn[1];
+0.15 >> Signal;
+
+Gen(prop: SigIn[0] + 0.4) >> AudioOut[0];
+Gen(prop: SigIn[0] + SigIn[1] + Signal ) >> AudioOut[1];

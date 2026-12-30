@@ -1,17 +1,19 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 import Dsp::Generators as Generators
 
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		}
 	]
-	blocks: [
+	entities: [
 		reaction InternalReaction {
 			ports: [
 			]

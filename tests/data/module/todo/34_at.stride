@@ -1,56 +1,56 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
-typeClass CanAddType {
-    types: [ _IntType, _RealType ]
-}
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
-module TestTemplate {
+module Test@Real {
     ports: [
         mainInputPort InputPort {
-            block: Input
-            size: 2
-        }        
-        mainOutputPort OutputPort {
-            block: Output
-            size: 1
-            type: InputPort.type
+            entity: Input
         }
-    ]     
+        mainOutputPort OutputPort {
+            entity: Output
+        }
+    ]
+    entities: [
+        signal Input[2] { type: Real domain: OutputPort.domain }
+        signal Output { type: Real domain: OutputPort.domain }
+    ]
     streams: [
-        @Code
         Input[0] + Input[1] >> Output;
     ]
 }
 
-
 module Test@Int {
-    template: TestTemplate
-    portTypes: [
-        portType InputPortType {
-            port: InputPort
-            type: _IntType
+    ports: [
+        mainInputPort InputPort {
+            entity: Input
+        }
+        mainOutputPort OutputPort {
+            entity: Output
         }
     ]
+    entities: [
+        signal Input[2] { type: Int domain: OutputPort.domain }
+        signal Output { type: Int domain: OutputPort.domain }
+    ]
     streams: [
-        @Code
         Input[1] + Input[0] >> Output;
-        
-    ]      
+    ]
 }
-
 
 signal IntSigA {
     default: 5
-    type: _IntType
+    type: Int
 }
 
 signal IntSigB {
     default: 5
-    type: _IntType
+    type: Int
 }
 
-[AudioIn[0], AudioIn[0]] >> Add() >> AudioOut[0];
-[IntSigA, IntSigB] >> Add() >> AudioOut[1];
-#AudioIn[1] >> Test@Int() >> AudioOut[1]; 
+signal SigIn { domain: PlatformAudioDomain type: Real }
 
+AudioIn[0] >> SigIn;
 
+[SigIn, SigIn] >> Test@Real() >> AudioOut[0];
+[IntSigA, IntSigB] >> Test@Int() >> AudioOut[1];

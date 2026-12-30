@@ -1,11 +1,13 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 import Dsp::Generators as Generators
 
 Generators::Oscillator(frequency: 440) >> AudioOut[0];
 
 switch Toggle {
-	domain: AsyncDomain
+	domain: PlatformLoopDomain
 	rate:20
 	}
 

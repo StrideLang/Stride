@@ -1,17 +1,17 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 module SimpleTest {
     ports: [
         mainInputPort InputPort {
             name: 'input'
-            block: Input
+            entity: Input
         },
         mainOutputPort OutputPort {
             name: 'output'
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
     ]
     streams: [
         Input >> Output;

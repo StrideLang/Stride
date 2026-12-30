@@ -10,9 +10,9 @@ constant Integer {
 
 constant Integer { } # Defaults
 
-block Object {
+entity Object {
     value:  { prop1: 5; prop2: "hello"; }
-    meta:   "Block as Property"
+    meta:   "Entity as Property"
 }
 
 generator ThreeHarmonicPartials {

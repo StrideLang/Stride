@@ -1,30 +1,31 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 		propertyInputPort TestPort {
 			name: "test"
-			block: TestBlock
-			domain: OutputPort.domain
+			entity: TestEntity
 		}
 		propertyInputPort TestPort2 {
 			name: "test2"
-			block: TestBlock2
-			domain: OutputPort.domain
+			entity: TestEntity2
 		}
 	]
-	blocks: [
+	entities: [
+		signal TestEntity2 { domain: OutputPort.domain }
+		signal TestEntity { domain: OutputPort.domain }
 #		signal Amp { domain: TestPort.domain }
 	]
 	streams: [
-		TestBlock * TestBlock2 >> Amp;
+		TestEntity * TestEntity2 >> Amp;
 		Input * Amp >> Output;
 	]
 }
@@ -33,36 +34,34 @@ module Test2 {
 	ports: [
 		propertyInputPort TestPort2 {
 			name: "test2"
-			block: TestBlock2
-			domain: OutputPort.domain
+			entity: TestEntity2
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 		propertyInputPort TestPort {
 			name: "test"
-			block: TestBlock
-			domain: OutputPort.domain
+			entity: TestEntity
 		}
 		mainOutputPort OutputPort {
-			block: Output
-			domain: OutputPort.domain
+			entity: Output
 		}
 	]
-	blocks: [
+	entities: [
+		signal TestEntity { domain: OutputPort.domain }
+		signal TestEntity2 { domain: OutputPort.domain }
 #		signal Amp { domain: TestPort.domain }
 	]
 	streams: [
-		TestBlock * TestBlock2 >> Amp;
+		TestEntity * TestEntity2 >> Amp;
 		Input * Amp >> Output;
 	]
 }
 
-signal SigIn[2] { domain: AudioDomain}
+signal SigIn[2] { domain: PlatformAudioDomain}
 
 AudioIn >> SigIn;
 
-SigIn[0] >> Test(test: AudioIn[0] test2:AudioIn[1]) >> AudioOut[0];
+SigIn[0] >> Test(test: SigIn[0] test2:SigIn[1]) >> AudioOut[0];
 
-SigIn[1] >> Test2(test: AudioIn[0] test2:AudioIn[1]) >> AudioOut[1];
+SigIn[1] >> Test2(test: SigIn[0] test2:SigIn[1]) >> AudioOut[1];

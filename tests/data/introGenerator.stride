@@ -171,7 +171,7 @@ reset:		off
 ThreeSineWaves * 0.5 >> AudioOut[1];
 
 
-# Declare an osc block
+# Declare an osc entity
 oscIn OSC {
 hostIP:		'192.168.1.1'
 incomingPort:	8000
@@ -179,7 +179,7 @@ incomingList:	['Fundamental']
 meta:		none
 }
 
-# Declare a control block
+# Declare a control entity
 # The rate is set to none since OSC messages are asynchronous
 signal Fundamental {
 default:	110.0
@@ -188,7 +188,7 @@ reset:		MasterReset
 meta:		'Fundamental frequency change over OSC.'  
 }
 
-# Connect the 'OSC' block to the 'Fundamental' control block
+# Connect the 'OSC' entity to the 'Fundamental' control entity
 OSC 
 >> Clip (
 minimum:	22.5
@@ -231,7 +231,7 @@ value:	0.5
 meta:	'Default level.' 
 }
 ]
-blocks:	none
+entities:	none
 setup:		none
 connections:
 [
@@ -280,7 +280,7 @@ value: 0.0
 meta:	none
 }
 ]
-blocks:	[signal Amplitude {
+entities:	[signal Amplitude {
 default:	0.0
 rate:		2048
 reset:		MasterReset

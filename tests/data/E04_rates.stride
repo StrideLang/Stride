@@ -1,5 +1,5 @@
 
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 import Dsp::Generators as Generators
 import Dsp::Routing as Routing
@@ -32,7 +32,7 @@ Generators::Oscillator() >> AudioOut;
 module TestModule {
     ports: [
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
     streams: [

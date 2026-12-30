@@ -1,18 +1,17 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 module Gen {
 	ports: [
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
         propertyInputPort PropertyPort {
             name: "prop"
-            block: Property
-            default: 1.0
+            entity: Property
         }
     ]
-    blocks: [
-        signal Property {}
+    entities: [
+        signal Property { default: 1.0 }
     ]
     streams: [
         Property >> Output;

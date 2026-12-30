@@ -4,12 +4,12 @@
 
 constant Real {
 value:		1	
-meta:		'Real part of complex block C'
+meta:		'Real part of complex entity C'
 }
 
 constant Imag {
 value:		1	
-meta:		'Imaginary part of complex block C'
+meta:		'Imaginary part of complex entity C'
 }
 
 complex Complex {

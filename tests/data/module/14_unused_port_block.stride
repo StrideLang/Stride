@@ -1,19 +1,22 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module TestSwitch {
 	ports: [
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		}
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		propertyInputPort UnusedPort {
 			name: "unused"
-			block: Unused
+			entity: Unused
 		}
 	]
-	blocks: [
+	entities: [
+		signal Unused { domain: OutputPort.domain }
 		signal Counter {} # Should not be declared or used
 		signal Input {domain: OutputPort.domain}
 	]

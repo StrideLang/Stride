@@ -1,17 +1,19 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 loop Max {
     ports: [
         mainInputPort InputPort {
-            block: Input
+            entity: Input
         }
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
         signal Input[InputPort.size] {}
-        signal Output { default: Input[0] reset:Reset }
+        signal Output { default: 0 reset: Reset }
         iterator Index {
             default:    1                       # default
             increment:  1                       # default
@@ -26,12 +28,19 @@ loop Max {
     ]
     onExecution: Reset
     terminateWhen: Done
-    constraints:    [InputPort.size , 2] >> Less () >> Error();
+    constraints:    [
+        [InputPort.size , 2] >> Less () >> Error(message: "Max needs at least two values");
+    ]
     streams: [
         [Input[Index], Output] >> Greater() >> reaction { Input[Index] >> Output;  domain: OutputPort.domain };
 
     ]
 }
 
-[AudioIn[0], AudioIn[1], -AudioIn[1], -AudioIn[0]] >> Max() >> AudioOut[0];
+signal SigIn[2] { domain: PlatformAudioDomain }
+
+AudioIn[0] >> SigIn[0];
+AudioIn[1] >> SigIn[1];
+
+[SigIn[0], SigIn[1], -SigIn[1], -SigIn[0]] >> Max() >> AudioOut[0];
 

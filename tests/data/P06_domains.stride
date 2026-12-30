@@ -1,4 +1,4 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 signal ValueInOSCDomain {
     domain: OSCDomain
@@ -7,14 +7,14 @@ signal ValueInOSCDomain {
 module TestMod {
   ports:          [
     mainOutputPort OutputPort {
-        block:      Output
+        entity:      Output
     }
     propertyInputPort ValuePort {
         name: "value"
-        block:      Value
+        entity:      Value
     }
   ]
-  blocks:         []
+  entities:         []
   streams: [
             Value >> Output;
   ]
@@ -23,17 +23,17 @@ module TestMod {
 module TestMod2 {
   ports:          [
     mainOutputPort OutputPort {
-        block:      Output
+        entity:      Output
     }
     mainInputPort InputPort {
-        block:      Input
+        entity:      Input
     }
     propertyInputPort ValuePort {
         name: "value"
-        block:      Value
+        entity:      Value
     }
   ]
-  blocks:         [
+  entities:         [
       signal Input[2] {}
   ]
   streams: [

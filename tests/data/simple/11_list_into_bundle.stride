@@ -1,4 +1,4 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 constant Val1 {value: 0.1}
 constant Val2 {value: 0.2}

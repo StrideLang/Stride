@@ -1,20 +1,22 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module TriggerInput {
     ports: [
         mainInputPort InputPort {
-            block: Input
+            entity: Input
         }
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
         trigger Input {domain: InputPort.domain}
         signal Output { domain: OutputPort.domain }
         signal Counter { 
             domain: InputPort.domain
-            type:_SizeType
+            type:Size
         }
     ]
     streams: [
@@ -24,4 +26,9 @@ module TriggerInput {
     meta: "Sequencer"
 }
 
-[AudioIn[0], 0] >> Greater() >> TriggerInput() >> AudioOut[0];
+signal SigIn[2] { domain: PlatformAudioDomain }
+
+AudioIn[0] >> SigIn[0];
+AudioIn[1] >> SigIn[1];
+
+[SigIn[0], 0] >> Greater() >> TriggerInput() >> AudioOut[0];

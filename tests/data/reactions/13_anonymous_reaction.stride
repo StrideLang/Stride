@@ -1,12 +1,12 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 switch AlwaysOn {
 	default: on
-	domain: AudioDomain
+	domain: PlatformAudioDomain
 }
 
 signal Value {
-  domain: AudioDomain
+  domain: PlatformAudioDomain
 }
 
 AlwaysOn >> reaction {1.8 >> Value;};

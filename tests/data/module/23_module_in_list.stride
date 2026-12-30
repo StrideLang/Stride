@@ -1,4 +1,4 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 import Dsp::Generators as Generators
 
@@ -6,10 +6,10 @@ import Dsp::Generators as Generators
 module Gen {
 	ports: [
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
         signal Value {domain: OutputPort.domain}
     ]
     streams: [
@@ -21,13 +21,13 @@ module Gen {
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		}
 	]
-	blocks: [
+	entities: [
 		signal Input[2] {}
 		signal Output[2] {}
 	]

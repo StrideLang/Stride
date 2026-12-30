@@ -1,4 +1,4 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 # Elements of a bundle should be of the same type
 
@@ -30,10 +30,10 @@ constant ArrayList [2] {
 
 constant BlockList [3] {
     value:  [ signal A {}, signal B {}, signal C {}]
-    meta:   'List of Blocks.'
+    meta:   'List of Entities.'
 }
 
 constant BlockBundleList [3] {
     value:  [ signal A[2] {}, signal B[2] {}, signal C[2] {} ]
-    meta:   'List of Block Bundles.'
+    meta:   'List of Arrays.'
 }

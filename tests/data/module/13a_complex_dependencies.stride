@@ -1,14 +1,14 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module UsedInTest {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
-			domain: OutputPort.domain
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 	]
 	streams: [
@@ -19,12 +19,10 @@ module UsedInTest {
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
-			domain: OutputPort.domain
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 	]
 	streams: [
@@ -35,12 +33,10 @@ module Test {
 module UsedInTest2 {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
-			domain: OutputPort.domain
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 	]
 	streams: [
@@ -51,12 +47,10 @@ module UsedInTest2 {
 module Test2 {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
-			domain: OutputPort.domain
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 	]
 	streams: [
@@ -67,12 +61,10 @@ module Test2 {
 module UsedInTest3 {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
-			domain: OutputPort.domain
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
-			domain: OutputPort.domain
+			entity: Input
 		}
 	]
 	streams: [
@@ -80,5 +72,5 @@ module UsedInTest3 {
 	]
 }
 
+AudioIn[0] >> Test() >> Test2() >>AudioOut[0];
 AudioIn[1] >> Test() >> Test2() >>AudioOut[1];
-AudioIn[2] >> Test() >> Test2() >>AudioOut[2];

@@ -1,19 +1,21 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module AD {
     ports:      [
         mainOutputPort OutputPort {
             name:       'output'
-            block:      Output
+            entity:      Output
             meta:       "The module's primary output port."
         }
         mainInputPort InputPort {
             name:       'output'
-            block:      TriggerEnv
+            entity:      TriggerEnv
             meta:       "Triggers the envelope"
         }
     ]
-    blocks:     [
+    entities:     [
         signal Output {
             default:    0.0
         }
@@ -27,4 +29,9 @@ module AD {
     ]
 }
 
-[AudioIn[0], 0] >> Greater() >>  AD() >> AudioOut[0];
+signal SigIn[2] { domain: PlatformAudioDomain }
+
+AudioIn[0] >> SigIn[0];
+AudioIn[1] >> SigIn[1];
+
+[SigIn[0], 0] >> Greater() >>  AD() >> AudioOut[0];

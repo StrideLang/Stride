@@ -18,7 +18,7 @@ AudioIn[1] >> [AudioOut[1], AudioOut[2]];
 # Stream audio input 1 and 2 to audio output 1 and 2 (one to one) using range indexing
 AudioIn[1:2] >> AudioOut[1:2];
 
-# Declare a signal block labeled 'Microphone'
+# Declare a signal entity labeled 'Microphone'
 signal Microphone {
 default:	0.0
 rate:		AudioRate
@@ -26,7 +26,7 @@ reset:		MasterReset
 meta:		'Microphone input.'
 }
 
-# Declare a signal block bundle labeled 'MainOutput'
+# Declare a signal array labeled 'MainOutput'
 signal MainOutput [2] {
 default:	0.0
 rate:		AudioRate
@@ -43,7 +43,7 @@ MainOutput >> AudioOut[1:2];
 # Stream 'Microphone' to 'MainOutput'
 Microphone >> MainOutput;
 
-# Declare a signal block labeled 'Microphone'
+# Declare a signal entity labeled 'Microphone'
 signal Microphone {
 default:	0.0
 rate:		AudioRate

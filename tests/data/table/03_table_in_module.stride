@@ -1,14 +1,14 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 import Dsp::Generators as Generators
 
 module TableInModule {
     ports: [
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
         table SineTable {
             size: 1024
             logicalFillRate: 1024

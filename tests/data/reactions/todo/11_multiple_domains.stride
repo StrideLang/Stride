@@ -1,20 +1,23 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 
 module Test {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		}
 		propertyInputPort VarPort {
 			name:"var"
-			block: Var
+			entity: Var
 		}
 	]
-	blocks: [
+	entities: [
+		signal Var { domain: OutputPort.domain }
 		reaction UsesVar {
 			streams: [
 				Var + 0.001 >> Var;
@@ -27,8 +30,8 @@ module Test {
 	]
 	streams: [
 		[Input, 0] >> Greater() >> UsesVar();
-		Input * Var >> Output[1];
-		Var >> Output[2];
+		Input * Var >> Output[0];
+		Var >> Output[1];
 	]
 }
 

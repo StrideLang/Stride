@@ -1,22 +1,22 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 module TestMod {
     ports: [
         mainInputPort InputPort {
-            block: Input
+            entity: Input
         },
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
     ]
-    blocks: [
+    entities: [
         loop TestLoop {
             ports: [
                 mainInputPort InputPort {
-                    block: Input
+                    entity: Input
                 },
                 mainOutputPort OutputPort {
-                    block: Output
+                    entity: Output
                 }
             ]
             streams: [

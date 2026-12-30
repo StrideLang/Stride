@@ -1,4 +1,4 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 constant Integers [4] {
     value:  [ 2, 32, 64, 128 ]

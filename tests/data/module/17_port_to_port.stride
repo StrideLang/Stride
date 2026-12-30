@@ -1,23 +1,25 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 import Dsp::Generators as Generators
 
 module UsedInTest {
     ports: [
 		mainInputPort InputPort {
-			block: Input
+			entity: Input
 		},
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		},
 		propertyInputPort PortInputPort2 {
 			name: "portInput2"
-			block: PortInput2
-			default: 0.5
+			entity: PortInput2
 			meta: "The frequency of the oscillator."
 		}
     ]
-    blocks: [
+    entities: [
+        signal PortInput2 { default: 0.5 domain: OutputPort.domain }
     ]
     streams: [
         PortInput2 * Input >> Output;
@@ -28,25 +30,29 @@ module UsedInTest {
 module Test {
     ports: [
         mainInputPort InputPort {
-			block: Input
+			entity: Input
 		},
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		},
 		propertyInputPort PortInputPort {
 			name: "portInput"
-			block: PortInput
-			default: 0.4
+			entity: PortInput
 			meta: "The frequency of the oscillator."
 		}
 		
     ]
-    blocks: [
+    entities: [
+        signal PortInput { default: 0.4 domain: OutputPort.domain }
     ]
     streams: [
         Input >> UsedInTest(portInput2: PortInput) >> Output;
     ]
 }
 
+signal SigIn[2] { domain: PlatformAudioDomain }
 
-AudioIn[0] >> Test(portInput: AudioIn[1]) >> AudioOut[1];
+AudioIn[0] >> SigIn[0];
+AudioIn[1] >> SigIn[1];
+
+SigIn[0] >> Test(portInput: SigIn[1]) >> AudioOut[1];

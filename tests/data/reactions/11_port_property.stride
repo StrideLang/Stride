@@ -1,15 +1,18 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioDeviceRate { name: "Sample rate" type: Int default: 44100 runtime: on }
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module PortProperty {
     ports:      [
         mainOutputPort OutputPort {
-            block:      Output
+            entity:      Output
         }
         mainInputPort InputPort {
-            block:      Input
+            entity:      Input
         }
     ]
-    blocks:     [
+    entities:     [
         reaction React { 
             streams: [Input * InputPort.rate >> Output;]
         }

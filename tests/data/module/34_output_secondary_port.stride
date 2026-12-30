@@ -1,20 +1,22 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module PropOut {
     ports: [
         mainOutputPort OutputPort {
-            block: Output
-            domain: OutputPort.domain
+            entity: Output
         }
         mainInputPort InputPort {
-            block: Input
-            domain: OutputPort.domain
+            entity: Input
         }
         propertyOutputPort OutPort {
             name: "out"
-            block: Out
-            domain: OutputPort.domain
+            entity: Out
         }
+    ]
+    entities: [
+        signal Out { domain: OutputPort.domain }
     ]
     streams: [
         Input >> Out;
@@ -23,7 +25,7 @@ module PropOut {
 }
 
 signal OutVal {
-    domain: AudioDomain   
+    domain: PlatformAudioDomain   
 }
 
 AudioIn[0] >> PropOut(out: OutVal) >> AudioOut[0];

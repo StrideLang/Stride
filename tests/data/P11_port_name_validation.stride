@@ -1,14 +1,14 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 module TestModule {
     ports: [
 	    propertyInputPort ValidPort {
 		    name: "valid"
-            block: Valid
+            entity: Valid
 		}
         mainOutputPort OutputPort {
 		    name: "output"
-            block: Output
+            entity: Output
 		}
     ]
     streams : [

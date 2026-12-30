@@ -1,19 +1,19 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 module SizeTest {
     ports:          [
         mainInputPort InputPort {
             name:       'input'
-            block:      Input
+            entity:      Input
             meta:       "The module's primary input port."
         },
         mainOutputPort OutputPort {
             name:       'output'
-            block:      Output
+            entity:      Output
             meta:       "The module's primary output port."
         }
     ]
-    blocks:         [
+    entities:         [
         signal Input [InputPort.size] {},
         signal Output [OutputPort.size] {}
         constant InputPortSize { value: 3}
@@ -24,21 +24,21 @@ module SizeTest {
         ]
 }
 
-# Check auto declaration of input and output blocks
+# Check auto declaration of input and output entities
 module BlocksTest {
     ports:          [
         mainInputPort InputPort {
             name:       'input'
-            block:      Input
+            entity:      Input
             meta:       "The module's primary input port."
         },
         mainOutputPort OutputPort {
             name:       'output'
-            block:      Output
+            entity:      Output
             meta:       "The module's primary output port."
     }
 ]
-    blocks: [
+    entities: [
         signal Test {
         }
 ]
@@ -60,10 +60,10 @@ module DuplicatePortName {
     ports: [
         mainInputPort InputPort {
             name:       'input'
-            block:      Input
+            entity:      Input
         }
     ]
-    blocks: [
+    entities: [
         signal Test {
             domain: none
         }

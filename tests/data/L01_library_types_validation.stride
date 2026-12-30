@@ -1,25 +1,25 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 module Sum {
     ports: [
         mainInputPort InputsProperty {
             name:       "inputs"
-            block:      Inputs
+            entity:      Inputs
         },
         mainOutputPort OutputsProperty {
             name:       "outputs"
-            block:       Output
+            entity:       Output
         },
         propertyInputPort SizeProperty {
             name:       "size"
-            block:       Size
+            entity:       Size
         },
         propertyInputPort ResetProperty {
             name:       "reset"
-            block:      Reset
+            entity:      Reset
         }
     ]
-    blocks:  [
+    entities:  [
         constant Size { value: 2 },
         trigger Reset {},
 #       signal Inputs [Size] {
@@ -38,10 +38,10 @@ module Sum {
 		ports: [
 		mainOutputPort OutputsProperty {
             name:       "outputs"
-            block:       Sum
+            entity:       Sum
         }
 		]
-            blocks:  [
+            entities:  [
                 signal Index {
                         default:        1
                         #domain:         streamDomain

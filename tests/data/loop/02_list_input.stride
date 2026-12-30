@@ -1,11 +1,13 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 loop Accumulate {
 	ports: [	
-		mainInputPort InputPort { block: Input }
-		mainOutputPort OutputPort { block: Output }
+		mainInputPort InputPort { entity: Input }
+		mainOutputPort OutputPort { entity: Output }
 	]
-	blocks: [
+	entities: [
 		signal Input[3] {}
 		signal Output {default: 0 reset: Reset }
 		signal Index { default: 0 reset: Reset }
@@ -21,6 +23,10 @@ loop Accumulate {
 	terminateWhen: Done
 }
 
+signal SigIn[2] { domain: PlatformAudioDomain }
 
-[AudioIn[0], AudioIn[1], 7] >> Accumulate() >> AudioOut[0];
+AudioIn[0] >> SigIn[0];
+AudioIn[1] >> SigIn[1];
+
+[SigIn[0], SigIn[1], 7] >> Accumulate() >> AudioOut[0];
 

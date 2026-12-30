@@ -1,5 +1,5 @@
 
-# Declare 'OSC' osc block
+# Declare 'OSC' osc entity
 oscIn OSC_IN [2] {
 hostIP:         '192.168.1.1'
 incomingPort:   8000
@@ -44,7 +44,7 @@ bypass:	LowPassEnable
 >> AudioOut[1:2];
 
 
-# Declare 'SERIAL' serial block to enable communication over RS-232
+# Declare 'SERIAL' serial entity to enable communication over RS-232
 serialIn SERIAL_IN [3] {
 port:		'COM1'
 baud:		115200

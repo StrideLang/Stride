@@ -1,14 +1,14 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 import Dsp::Generators as Generators
 
 module ResetTest {
 	ports: [
 		mainOutputPort OutputPort {
-			block: Output
+			entity: Output
 		}
 	]
-	blocks: [
+	entities: [
 		switch Reset {domain: OutputPort.domain}
 	
 		signal Value {

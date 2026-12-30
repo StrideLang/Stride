@@ -1,4 +1,4 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
 
 import Dsp::Routing as Routing
 
@@ -16,7 +16,7 @@ signal Out[2] {
 # No expansion
 In >> Out;
 
-# Only OutSignal2 should be auto delcared as block of size 2
+# Only OutSignal2 should be auto delcared as array of size 2
 InSignal2 >> [Routing::Level(gain: 1.0), Routing::Level(gain: 1.0)] >> OutSignal2;
 
 # Routing::Level() should be duplicated and OutSignal3 declared as a bundle size 2

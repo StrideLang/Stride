@@ -1,11 +1,13 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module BundleIn {
 	ports: [	
-		mainInputPort InputPort { block: Input }
-		mainOutputPort OutputPort { block: Output }
+		mainInputPort InputPort { entity: Input }
+		mainOutputPort OutputPort { entity: Output }
 	]
-	blocks: [
+	entities: [
 		signal Input[2] { domain: OutputPort.domain }
 		signal Output { default: 0 domain: OutputPort.domain}
 	]

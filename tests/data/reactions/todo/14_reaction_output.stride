@@ -1,23 +1,26 @@
-use DesktopAudio version 1.0
+use Desktop version 1.0
+
+resourceConfiguration _AudioNumInputChannels { name: "Input channels" type: Int default: 2 runtime: on }
 
 module LinearEnvelope {
     ports: [
         mainOutputPort OutputPort {
-            block: Output
+            entity: Output
         }
         mainInputPort InputPort {
-            block: Input
+            entity: Input
         }
         propertyInputPort PropInputPort {
 			name: "test"
-            block: Test
+            entity: Test
         }
     ]
-	blocks: [
+	entities: [
+		signal Test { domain: OutputPort.domain }
         reaction PassThruReaction {
 			ports: [
 				mainOutputPort OutputPort2 {
-					block: Output2
+					entity: Output2
 				}
 			]
             streams:    [

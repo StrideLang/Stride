@@ -27,9 +27,9 @@ constant List_Namespaces [4] {
     value: [ Ns::Name1, Ns::Name2, Ns::Name3, Ns::Name4 ]
 }
 
-#Blocks inside lists in properties
+#Entities inside lists in properties
 
-block BlockName {
+entity BlockName {
     property:   [
         blockType1 BlockName2 {
             property: "value"
