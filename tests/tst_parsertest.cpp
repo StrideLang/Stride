@@ -495,12 +495,12 @@ void ParserTest::testLoop() {
   QVERIFY(module->getName() == "ContainsLoop");
 
   auto loopInModule = std::static_pointer_cast<DeclarationNode>(
-      module->getPropertyValue("blocks")->getChildren()[0]);
+      module->getPropertyValue("entities")->getChildren()[0]);
   QVERIFY(loopInModule->getNodeType() == AST::Declaration);
   QVERIFY(loopInModule->getName() == "InModule");
 
   loopInModule = std::static_pointer_cast<DeclarationNode>(
-      module->getPropertyValue("blocks")->getChildren()[1]);
+      module->getPropertyValue("entities")->getChildren()[1]);
   QVERIFY(loopInModule->getNodeType() == AST::Declaration);
   QVERIFY(loopInModule->getName() == "InModuleInput");
 }
@@ -654,7 +654,7 @@ void ParserTest::testConnectionCount() {
   QVERIFY(writes->getChildren().size() == 2);
 
   //    module Test {
-  //        blocks: [
+  //        entities: [
   //            signal Sig1 {}
   //            signal Sig2 {}
   //            signal Sig3 {}
@@ -671,7 +671,7 @@ void ParserTest::testConnectionCount() {
   QVERIFY(block->getNodeType() == AST::Declaration);
   QVERIFY(block->getName() == "Test");
   ListNode *blocks =
-      static_cast<ListNode *>(block->getPropertyValue("blocks").get());
+      static_cast<ListNode *>(block->getPropertyValue("entities").get());
   QVERIFY(blocks != nullptr);
   QVERIFY(blocks->getNodeType() == AST::List);
   DeclarationNode *declaration =
@@ -757,7 +757,7 @@ void ParserTest::testModuleDomains() {
   // Both the input and output blocks should be autodeclared to belong to the
   // output domain
   ListNode *blockList =
-      static_cast<ListNode *>(block->getPropertyValue("blocks").get());
+      static_cast<ListNode *>(block->getPropertyValue("entities").get());
   QVERIFY(blockList->getNodeType() == AST::List);
   DeclarationNode *internalBlock =
       ASTQuery::findDeclarationByName(
@@ -901,7 +901,7 @@ void ParserTest::testContextDomain() {
 
   auto loop = ASTQuery::findDeclarationByName(
       std::string("TestLoop"),
-      {{mod, mod->getPropertyValue("blocks")->getChildren()}}, tree);
+      {{mod, mod->getPropertyValue("entities")->getChildren()}}, tree);
   QVERIFY(loop);
 }
 
@@ -998,7 +998,7 @@ void ParserTest::testModules() {
       std::static_pointer_cast<DeclarationNode>(tree->getChildren().at(1));
   QVERIFY(moduleNode->getName() == "SizeTest");
   ListNode *blockList =
-      static_cast<ListNode *>(moduleNode->getPropertyValue("blocks").get());
+      static_cast<ListNode *>(moduleNode->getPropertyValue("entities").get());
   QVERIFY(blockList->getNodeType() == AST::List);
   for (size_t i = 0; i < blockList->getChildren().size(); i++) {
     AST *member = blockList->getChildren().at(i).get();
@@ -1013,7 +1013,7 @@ void ParserTest::testModules() {
       std::static_pointer_cast<DeclarationNode>(tree->getChildren().at(2));
   QVERIFY(moduleNode->getName() == "BlocksTest");
   blockList =
-      static_cast<ListNode *>(moduleNode->getPropertyValue("blocks").get());
+      static_cast<ListNode *>(moduleNode->getPropertyValue("entities").get());
   QVERIFY(blockList->getNodeType() == AST::List);
   QStringList blockNames;
   blockNames << "Test";
@@ -1250,7 +1250,7 @@ void ParserTest::testConstantResolution() {
   //    module Test {
   //      ports: [
   //        port InputPort {
-  //          block: AutoBlock
+  //          entity: AutoBlock
   //        }
   //       ]
   //    }
@@ -1263,7 +1263,7 @@ void ParserTest::testConstantResolution() {
   QVERIFY(ports->getNodeType() == AST::List);
   ValueNode *portBlock = static_cast<ValueNode *>(
       static_cast<DeclarationNode *>(ports->getChildren().at(0).get())
-          ->getPropertyValue("block")
+          ->getPropertyValue("entity")
           .get());
   QVERIFY(portBlock->getNodeType() == AST::Int);
   QVERIFY(portBlock->getIntValue() == 440);
@@ -1979,7 +1979,7 @@ void ParserTest::testLists() {
     QVERIFY(value->getScopeAt(0) == "Ns");
   }
 
-  //    block BlockName {
+  //    entity BlockName {
   //    property: [ blockType1 BlockName2 { property: "value" },
   //                blockType1 BlockName3 { value: 1.0 } ]
   //    }
@@ -3226,7 +3226,7 @@ void ParserTest::testBasicBlocks() {
   propertyValue = property->getChildren().at(0).get();
   QVERIFY(propertyValue->getNodeType() == AST::String);
   QVERIFY(static_cast<ValueNode *>(propertyValue)->getStringValue() ==
-          "Block as Property");
+          "Entity as Property");
 
   node = nodes.at(4).get();
   QVERIFY(node->getNodeType() == AST::Declaration);
