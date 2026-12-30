@@ -102,7 +102,11 @@ jobs:
         env:
           CTEST_OUTPUT_ON_FAILURE: 1
           # ASAN_OPTIONS: "halt_on_error=1:fast_unwind_on_malloc=0"
-        run: ctest --test-dir build --output-on-failure --verbose
+        run: ctest --test-dir build --output-on-failure --verbose -E '^stride_tests_' --no-tests=error
+
+      # Shards of one program, which can run together
+      - name: Run Parser and Compilation Tests
+        run: ctest --test-dir build --output-on-failure -R '^stride_tests_' -j 4 --no-tests=error
 
       - name: Run Library Unit Tests (CLI Suite)
         run: |

@@ -35,3 +35,4 @@ strideroot/frameworks/RtAudio/*/_tests/*_Products*
 tests/data/*_Products*
 
 *.DS_Store
+.strdcache/

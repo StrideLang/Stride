@@ -55,11 +55,12 @@
 */
 
 #include <cmath>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
-
-#include <QFile>
-#include <QList>
-#include <QThread>
+#include <sstream>
+#include <string>
+#include <vector>
 
 //#include "stride/stridegen/astfunctions.hpp"
 #include "stride/stridegen/coderesolver.hpp"
@@ -79,7 +80,7 @@ BuildTester::BuildTester(std::string strideRoot) { m_StrideRoot = strideRoot; }
 bool BuildTester::test(std::string filename, std::string expectedResultFile,
                        bool tolerant) {
   bool buildOK = false;
-  QList<LangError> errors;
+  std::vector<LangError> errors;
   std::vector<LangError> syntaxErrors;
 
   ASTNode tree;
@@ -89,7 +90,7 @@ bool BuildTester::test(std::string filename, std::string expectedResultFile,
 
   if (syntaxErrors.size() > 0) {
     for (const auto &syntaxError : syntaxErrors) {
-      errors << syntaxError;
+      errors.push_back(syntaxError);
     }
     for (LangError error : syntaxErrors) {
       std::cerr << error.getErrorText() << std::endl;
@@ -160,10 +161,13 @@ bool BuildTester::test(std::string filename, std::string expectedResultFile,
         builder->clearBuffers();
         buildOK &= builder->run();
         if (expectedResultFile.size() > 0) {
-          QFile expectedResult(QString::fromStdString(expectedResultFile));
-          QStringList outputLines =
-              QString::fromStdString(builder->getStdOut()).split("\n");
-          if (!expectedResult.open(QIODevice::ReadOnly | QIODevice::Text)) {
+          std::ifstream expectedResult(expectedResultFile);
+          std::vector<std::string> outputLines;
+          std::istringstream output(builder->getStdOut());
+          for (std::string line; std::getline(output, line);) {
+            outputLines.push_back(line);
+          }
+          if (!expectedResult) {
             std::cerr << "Can't open expected result" << std::endl;
             return false;
           }
@@ -176,15 +180,13 @@ bool BuildTester::test(std::string filename, std::string expectedResultFile,
             return false; // too few lines
           }
 
-          int counter = 0;
-          while (!expectedResult.atEnd() && !(counter >= outputLines.size())) {
-            QByteArray line = expectedResult.readLine();
-            if (line.endsWith("\n")) {
-              line.chop(1);
-            }
+          size_t counter = 0;
+          std::string line;
+          while (counter < outputLines.size() &&
+                 std::getline(expectedResult, line)) {
             if (line.size() > 0 && outputLines.at(counter).size() > 0) {
-              double expected = line.toDouble();
-              double out = outputLines.at(counter).toDouble();
+              double expected = std::strtod(line.c_str(), nullptr);
+              double out = std::strtod(outputLines.at(counter).c_str(), nullptr);
               double tolerance = 0.01;
               if (tolerant) {
                 tolerance = 0.05;
@@ -196,13 +198,9 @@ bool BuildTester::test(std::string filename, std::string expectedResultFile,
               } else if (!(std::fabs(out - expected) <= scaledTolerance)) {
                 std::cerr << "Failed comparison at line " << counter + 1
                           << std::endl;
-                std::cerr << "Got " << outputLines.at(counter).toStdString()
-                          << " Expected " << line.toStdString() << std::endl;
-                QFile failedOutput("failed.output");
-                if (failedOutput.open(QIODevice::WriteOnly)) {
-                  failedOutput.write(builder->getStdOut().c_str());
-                  failedOutput.close();
-                }
+                std::cerr << "Got " << outputLines.at(counter)
+                          << " Expected " << line << std::endl;
+                std::ofstream("failed.output") << builder->getStdOut();
                 return false;
               }
             }
