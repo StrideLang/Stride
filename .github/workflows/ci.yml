@@ -6,11 +6,6 @@ on:
   pull_request:
     branches: [ develop, master, main, presubmit ]
   workflow_dispatch:
-    inputs:
-      build_editor:
-        description: 'Build Stride IDE / Editor'
-        type: boolean
-        default: false
 
 jobs:
   build-and-test:
@@ -54,14 +49,8 @@ jobs:
             llvm-18-dev \
             libllvm18 \
             clang-18 \
-            libgl1-mesa-dev \
             libasound2-dev \
             ccache
-
-      - name: Install Qt 6 (conditional for Editor)
-        if: ${{ inputs.build_editor == true && runner.os == 'Linux' }}
-        run: |
-          sudo apt-get install -y qt6-base-dev qt6-declarative-dev
 
       - name: Setup CCache
         uses: hendrikmuhs/ccache-action@v1.2
@@ -91,17 +80,10 @@ jobs:
             export CXX=g++
           fi
 
-          # Qt is only installed on Linux
-          BUILD_EDITOR="OFF"
-          if [ "${{ inputs.build_editor }}" = "true" ] && [ "${{ runner.os }}" = "Linux" ]; then
-            BUILD_EDITOR="ON"
-          fi
-
           cmake -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DSTRIDE_BUILD_EDITOR=${BUILD_EDITOR} \
             -DSTRIDE_BUILD_JIT=ON \
             -DSTRIDE_BUILD_TESTS=ON \
             -DSTRIDEJIT_BUILD_TESTS=ON \
@@ -119,7 +101,6 @@ jobs:
       - name: Run Tests
         env:
           CTEST_OUTPUT_ON_FAILURE: 1
-          QTEST_FUNCTION_TIMEOUT: 3000000
           # ASAN_OPTIONS: "halt_on_error=1:fast_unwind_on_malloc=0"
         run: ctest --test-dir build --output-on-failure --verbose
 
