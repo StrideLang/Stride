@@ -22,6 +22,10 @@ jobs:
         os: [ubuntu-24.04]
         compiler: [gcc, clang]
         build_type: [Release]
+        include:
+          - os: macos-latest
+            compiler: appleclang
+            build_type: Release
 
     env:
       STRIDEROOT: ${{ github.workspace }}/strideroot
@@ -33,7 +37,13 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Install System Dependencies
+      - name: Install System Dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install bison flex llvm@18 ninja ccache
+
+      - name: Install System Dependencies (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -49,7 +59,7 @@ jobs:
             ccache
 
       - name: Install Qt 6 (conditional for Editor)
-        if: ${{ inputs.build_editor == true }}
+        if: ${{ inputs.build_editor == true && runner.os == 'Linux' }}
         run: |
           sudo apt-get install -y qt6-base-dev qt6-declarative-dev
 
@@ -65,7 +75,15 @@ jobs:
 
       - name: Configure CMake
         run: |
-          if [ "${{ matrix.compiler }}" = "clang" ]; then
+          LLVM_PREFIX=/usr/lib/llvm-18
+          PLATFORM_ARGS=()
+          if [ "${{ matrix.compiler }}" = "appleclang" ]; then
+            export CC=clang
+            export CXX=clang++
+            LLVM_PREFIX="$(brew --prefix llvm@18)"
+            PLATFORM_ARGS+=("-DBISON_EXECUTABLE=$(brew --prefix bison)/bin/bison")
+            PLATFORM_ARGS+=("-DFLEX_EXECUTABLE=$(brew --prefix flex)/bin/flex")
+          elif [ "${{ matrix.compiler }}" = "clang" ]; then
             export CC=clang-18
             export CXX=clang++-18
           else
@@ -73,8 +91,9 @@ jobs:
             export CXX=g++
           fi
 
+          # Qt is only installed on Linux
           BUILD_EDITOR="OFF"
-          if [ "${{ inputs.build_editor }}" = "true" ]; then
+          if [ "${{ inputs.build_editor }}" = "true" ] && [ "${{ runner.os }}" = "Linux" ]; then
             BUILD_EDITOR="ON"
           fi
 
@@ -88,8 +107,9 @@ jobs:
             -DSTRIDEJIT_BUILD_TESTS=ON \
             -DSTRIDEPARSER_BUILD_TESTS=ON \
             -DSTRIDEROOT="${{ github.workspace }}/strideroot" \
-            -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm \
-            -DCMAKE_PREFIX_PATH=/usr/lib/llvm-18 \
+            -DLLVM_DIR="$LLVM_PREFIX/lib/cmake/llvm" \
+            -DCMAKE_PREFIX_PATH="$LLVM_PREFIX" \
+            ${PLATFORM_ARGS[@]+"${PLATFORM_ARGS[@]}"} \
             # -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
 
 
@@ -116,7 +136,7 @@ jobs:
           ./build/stridejit/stridetest "${{ env.STRIDEROOT }}/library/1.0/tests" --root "${{ env.STRIDEROOT }}" -O0 --no-cache
 
       - name: Print Stack Traces from Core Dumps
-        if: failure()
+        if: failure() && runner.os == 'Linux'
         run: |
           shopt -s nullglob
           cores=(/tmp/core-*)
