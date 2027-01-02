@@ -13,6 +13,13 @@ project(Stride VERSION ${STRIDE_PROJECT_VERSION})
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Apple's linker warns about a library that is listed twice. Name each once
+# (CMake 3.29 and later). The default reaches the submodules, whose own
+# cmake_minimum_required would reset a cmake_policy() made here.
+if(APPLE)
+    set(CMAKE_POLICY_DEFAULT_CMP0156 NEW)
+endif()
+
 option(STRIDE_CODE_COVERAGE "Enable Code coverage for tests" OFF)
 option(STRIDE_BUILD_JIT "Build Stride JIT compiler library" ON)
 option(STRIDE_BUILD_EDITOR "Build Stride IDE / Editor" OFF)
