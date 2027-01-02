@@ -109,6 +109,5 @@ Some existing programs will need changes. Read **Upgrading from 0.2.0** first.
 
 ## Known Limitations
 
-* A module can't use a signal declared outside it. Most uses give an error, but one used only as an array index reads as 0. Pass it in through a port.
 * The `IO/Console`, `IO/Midi`, `IO/Osc` and `IO/Serial` library modules, and `Exit`, don't work on any system yet. Use `Print` and `PrintLn` for serial text on boards.
 * The examples for the `Wiring` and `SaturnM7Cpp` systems don't build with the current toolchain.
